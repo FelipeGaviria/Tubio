@@ -3,11 +3,11 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data: https://i.ytimg.com https://www.instagram.com https://*.cdninstagram.com",
+  "img-src 'self' blob: data: https://i.ytimg.com https://www.instagram.com https://*.cdninstagram.com https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://qdxapfnjizissxgkhpxi.supabase.co",
+  "connect-src 'self' https://qdxapfnjizissxgkhpxi.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   "frame-src https://www.instagram.com",
   "object-src 'none'",
   "base-uri 'self'",

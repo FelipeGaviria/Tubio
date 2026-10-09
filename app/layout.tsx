@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter, Oswald, Roboto } from "next/font/google";
+import Script from "next/script";
 
 import { site } from "@/content/site";
 import { InstallPromptProvider } from "@/components/InstallPromptProvider";
@@ -53,7 +54,21 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${inter.variable} ${bebasNeue.variable} ${oswald.variable} ${roboto.variable}`}>
-      <body><InstallPromptProvider>{children}</InstallPromptProvider></body>
+      <body>
+        <InstallPromptProvider>{children}</InstallPromptProvider>
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-H4HYSL5QGX"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-H4HYSL5QGX');
+          `}
+        </Script>
+      </body>
     </html>
   );
 }
