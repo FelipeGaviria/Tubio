@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Toastmasters", statusBarStyle: "default" },
   title: "Asistencia a Sesiones",
   description: "Registro sencillo de asistencia para las sesiones de Toastmasters.",
+  robots: { index: false, follow: false },
   openGraph: {
     title: "Sesiones Toast Medellín",
     description: "Asistencia, agenda, muletillas y palabras de las sesiones de Toastmasters Medellín.",

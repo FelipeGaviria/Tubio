@@ -6,6 +6,7 @@ import { TariffExplorer } from "@/components/TariffExplorer";
 export const metadata: Metadata = {
   title: "Tarifario 2026 | MERO Estudio",
   description: "Tarifas 2026 para proveedores de animación y arte de MERO Estudio.",
+  robots: { index: false, follow: false },
   icons: {
     icon: [{ url: "/images/mero/logo-mero.png", type: "image/png" }],
     shortcut: "/images/mero/logo-mero.png",

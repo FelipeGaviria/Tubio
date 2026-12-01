@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { site } from "@/content/site";
 
+// Solo las páginas públicas que queremos en Google. Tarifario, clubes y herramientas privadas quedan fuera.
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
@@ -11,10 +12,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      url: `${site.url}/tarifario`,
+      url: `${site.url}/portafolio`,
       lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.8,
+      changeFrequency: "monthly",
+      priority: 0.9,
     },
   ];
 }

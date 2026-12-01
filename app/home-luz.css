@@ -1,0 +1,71 @@
+/* ==========================================================================
+   Luz de la página inicial (TuBio)
+   Referentes: tarjetas con foco que sigue el cursor (Linear, Vercel) y luz de
+   contorno detrás del producto (Apple). Todo con degradados (sin filter: blur
+   animado), así que no cuesta rendimiento. Respeta prefers-reduced-motion.
+   ========================================================================== */
+
+/* 1. Luz de contorno detrás del personaje: un halo suave dentro de la órbita. */
+.home-art .hero-orbit {
+  background: radial-gradient(circle at 50% 42%, rgba(226, 240, 234, .16) 0%, rgba(226, 240, 234, .06) 34%, transparent 62%);
+}
+html[data-tubio-theme="night"] .home-art .hero-orbit {
+  background: radial-gradient(circle at 50% 42%, rgba(150, 236, 226, .14) 0%, rgba(150, 236, 226, .05) 36%, transparent 64%);
+}
+
+/* 2. El texto del hero no se mete debajo del personaje en escritorio. */
+@media (min-width: 981px) {
+  .home-art .hero-body { max-width: min(300px, 24vw); }
+}
+
+/* 3. Tarjetas con foco de luz que sigue el cursor + filo superior iluminado. */
+.home-art .card,
+.home-art .home-template-inventory .portfolio-card {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease, border-color .35s ease;
+}
+.home-art .card::before,
+.home-art .home-template-inventory .portfolio-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(420px circle at var(--mx) var(--my), rgba(232, 240, 236, .11), transparent 45%),
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent) top / 100% 1px no-repeat;
+  opacity: .55;
+  transition: opacity .35s ease;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-art .card:hover,
+  .home-art .home-template-inventory .portfolio-card:hover {
+    border-color: rgba(255, 255, 255, .16);
+    box-shadow: 0 26px 60px rgba(30, 40, 36, .22), 0 0 0 1px rgba(255, 255, 255, .03);
+    transform: translateY(-3px);
+  }
+  .home-art .card:hover::before,
+  .home-art .home-template-inventory .portfolio-card:hover::before { opacity: 1; }
+}
+
+/* 4. Botón principal: brillo contenido al pasar el cursor. */
+@media (hover: hover) and (pointer: fine) {
+  .home-art .hero-actions .button-primary {
+    transition: box-shadow .3s ease, transform .3s cubic-bezier(.2, .8, .2, 1);
+  }
+  .home-art .hero-actions .button-primary:hover {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 10px 30px rgba(226, 240, 234, .18);
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-art .card,
+  .home-art .home-template-inventory .portfolio-card,
+  .home-art .hero-actions .button-primary { transition: none; transform: none !important; }
+}

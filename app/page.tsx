@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CardSpotlight } from "@/components/CardSpotlight";
 import { Header } from "@/components/Header";
 import { FooterShareButton } from "@/components/FooterShareButton";
 import { FooterInstallButton } from "@/components/FooterInstallButton";
@@ -10,9 +12,56 @@ import { Section } from "@/components/Section";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { landingTemplates, site, whatsappUrl } from "@/content/site";
 
+import "./home-luz.css";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { url: "/" },
+};
+
+// Datos estructurados (schema.org): ayudan a Google a entender quién es TuBio y qué ofrece.
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ProfessionalService",
+      "@id": `${site.url}/#tubio`,
+      name: site.name,
+      url: site.url,
+      logo: `${site.url}/logo-tubio.png`,
+      description: site.description,
+      telephone: `+${site.contact.whatsapp}`,
+      areaServed: { "@type": "Country", name: "Colombia" },
+      address: { "@type": "PostalAddress", addressLocality: "Medellín", addressCountry: "CO" },
+      founder: { "@id": `${site.url}/portafolio#felipe` },
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Servicios de diseño web",
+        itemListElement: site.services.map((service) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: service.title, description: service.description } })),
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${site.url}/#website`,
+      url: site.url,
+      name: site.name,
+      inLanguage: "es-CO",
+      publisher: { "@id": `${site.url}/#tubio` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${site.url}/portafolio#felipe`,
+      name: "Felipe Gaviria Vásquez",
+      url: `${site.url}/portafolio`,
+    },
+  ],
+};
+
 export default function HomePage() {
   return (
     <main id="inicio" className="home-art">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <CardSpotlight />
       <Header endAction={<ThemeToggle />} />
 
       <section className="hero-section">

@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Rotaract", statusBarStyle: "default" },
   title: "Rotaract Nuevo Medellín",
   description: "Calendario y asistencia compartida de Rotaract Nuevo Medellín.",
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover", themeColor: "#f6f7fc" };

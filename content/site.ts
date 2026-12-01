@@ -1,4 +1,4 @@
-﻿export const landingTemplates = [
+export const landingTemplates = [
   { label: "Template 1", title: "Landing dark glass para marca técnica", description: "Una base visual nocturna, con acentos cian y bloques listos para recibir una marca real.", href: "/template-1", status: "Base editable" },
   { label: "Template 2", title: "Tarjeta bio editorial con contactos directos", description: "Identidad, enlaces, contacto y acciones directas reunidas en una tarjeta digital profesional.", href: "/template-2", status: "Base editable" },
   { label: "Template 3", title: "Landing editorial de narrativa visual", description: "Una composición cálida para marcas con historia, producto y una experiencia memorable.", href: "/template-3", status: "Exploración visual" },
@@ -9,8 +9,11 @@ export const site = {
   name: "TuBio",
   tagline: "Landings claras para negocios que quieren vender mejor.",
   description:
-    "Creamos pï¿½ginas responsive, rï¿½pidas y editables para marcas personales, servicios locales y emprendimientos que necesitan presencia profesional.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    "Diseño y desarrollo de páginas web y landings en Colombia: rápidas, responsive y fáciles de editar, para marcas personales, negocios locales y emprendimientos que quieren vender mejor.",
+  seoTitle: "Diseño de páginas web y landings en Colombia",
+  // Dominio oficial para SEO (canonical, sitemap, robots, datos estructurados). tubio.online redirige a www.
+  // No depende de NEXT_PUBLIC_SITE_URL: en Vercel apuntaba a tubio.vercel.app, que es otro sitio.
+  url: process.env.NODE_ENV === "production" ? "https://www.tubio.online" : "http://localhost:3000",
   contact: {
     whatsapp: "573004318932",
     email: "hola@tubio.co",
@@ -40,7 +43,7 @@ export const site = {
     {
       title: "Landing de venta",
       description:
-        "Una pagina enfocada en explicar una oferta, responder dudas y llevar al visitante a WhatsApp o formulario.",
+        "Una página enfocada en explicar una oferta, responder dudas y llevar al visitante a WhatsApp o formulario.",
     },
     {
       title: "Web profesional",
@@ -50,19 +53,19 @@ export const site = {
     {
       title: "Sistema editable",
       description:
-        "Contenido organizado para cambiar textos, secciones y llamadas a la accion sin rehacer todo el proyecto.",
+        "Contenido organizado para cambiar textos, secciones y llamadas a la acción sin rehacer todo el proyecto.",
     },
   ],
   process: [
     "Brief del cliente, objetivo y publico.",
     "Arquitectura de secciones y mensajes clave.",
-    "Diseno responsive y desarrollo en Next.js.",
-    "Revision, ajustes, GitHub y deploy en Vercel.",
+    "Diseño responsive y desarrollo en Next.js.",
+    "Revisión, ajustes, GitHub y deploy en Vercel.",
   ],
   landingWheel: [
     {
       title: "Restaurante local",
-      status: "Menu + reservas",
+      status: "Menú + reservas",
       kind: "food",
       href: "#contacto",
     },
@@ -85,7 +88,7 @@ export const site = {
       href: "#contacto",
     },
     {
-      title: "Catalogo simple",
+      title: "Catálogo simple",
       status: "Productos + contacto",
       kind: "catalog",
       href: "#contacto",
@@ -99,17 +102,17 @@ export const site = {
   ],
   faqs: [
     {
-      question: "Esto esta conectado a RiBuzz?",
+      question: "¿Esto está conectado a RiBuzz?",
       answer:
-        "No. TuBio es un proyecto independiente, con su propio codigo, contenido y configuracion.",
+        "No. TuBio es un proyecto independiente, con su propio código, contenido y configuración.",
     },
     {
-      question: "Necesita base de datos para funcionar?",
+      question: "¿Necesita base de datos para funcionar?",
       answer:
         "No para una landing inicial. Puede operar con WhatsApp, email y contenido estatico. Si un cliente necesita login, pagos o panel, se agrega despues con alcance aparte.",
     },
     {
-      question: "Es seguro para publicar?",
+      question: "¿Es seguro para publicar?",
       answer:
         "La base es segura para un sitio informativo: no expone secretos, no ejecuta HTML externo y no tiene endpoints publicos innecesarios.",
     },
