@@ -1,8 +1,9 @@
 export const landingTemplates = [
   { label: "Template 1", title: "Landing futurista para marca técnica", description: "Aurora en WebGL, panel en vivo, simulador que convierte en WhatsApp y paleta de comandos ⌘K.", href: "/template-1", status: "Plantilla insignia" },
-  { label: "Template 2", title: "Tarjeta bio editorial con contactos directos", description: "Identidad, enlaces, contacto y acciones directas reunidas en una tarjeta digital profesional.", href: "/template-2", status: "Base editable" },
+  { label: "Template 2", title: "Restaurante con pedidos por WhatsApp", description: "Carta con filtros, pedido que suma solo, reservas y «abierto ahora» con la hora de Colombia.", href: "/template-2", status: "Lista para vender" },
   { label: "Template 3", title: "Landing editorial de narrativa visual", description: "Una composición cálida para marcas con historia, producto y una experiencia memorable.", href: "/template-3", status: "Exploración visual" },
   { label: "Template 4", title: "Biolink con parallax y datos personales", description: "Una tarjeta de perfil para reunir enlaces, trabajo y personalidad en una experiencia con movimiento.", href: "/template-4", status: "Experimento visual" },
+  { label: "Template 5", title: "Biolink limpio para todo", description: "Enlaces, destacado, guardar contacto y compartir. Claro u oscuro según el teléfono.", href: "/template-5", status: "Base editable" },
 ];
 
 export const site = {

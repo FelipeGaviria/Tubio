@@ -69,3 +69,9 @@ html[data-tubio-theme="night"] .home-art .hero-orbit {
   .home-art .home-template-inventory .portfolio-card,
   .home-art .hero-actions .button-primary { transition: none; transform: none !important; }
 }
+
+/* 5. Inventario de plantillas: las cinco en una fila en escritorio, sin huérfanas. */
+@media (min-width: 1100px) {
+  .home-art .home-template-inventory .portfolio-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .home-art .home-template-inventory .portfolio-card h3 { font-size: 1.7rem; }
+}

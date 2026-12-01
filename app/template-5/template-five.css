@@ -1,0 +1,129 @@
+/* ==========================================================================
+   Template 5 · Biolink estándar — limpio, rápido y bonito.
+   Claro u oscuro según el teléfono. Un solo color de acento (--t5-accent).
+   ========================================================================== */
+
+html:has(.t5), body:has(.t5) { background: #f6f5f3; }
+@media (prefers-color-scheme: dark) { html:has(.t5), body:has(.t5) { background: #0c0c0d; } }
+
+.t5 {
+  --bg: #f6f5f3;
+  --card: #ffffff;
+  --ink: #111113;
+  --muted: #6e6e76;
+  --line: rgba(17, 17, 19, .08);
+  --soft: #f1f0ee;
+  --shadow: 0 1px 2px rgba(17, 17, 19, .04), 0 8px 24px -12px rgba(17, 17, 19, .12);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  position: relative;
+  min-height: 100vh;
+  padding: clamp(28px, 8vh, 72px) 18px 40px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--t5-font), var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  .t5 {
+    --bg: #0c0c0d;
+    --card: #161618;
+    --ink: #f4f4f5;
+    --muted: #9b9ba3;
+    --line: rgba(255, 255, 255, .08);
+    --soft: #1e1e21;
+    --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 10px 30px -14px rgba(0, 0, 0, .7);
+  }
+}
+.t5 h1 { max-width: none; margin: 0; font-family: var(--t5-font), sans-serif; text-transform: none; letter-spacing: -.03em; }
+.t5 p { margin: 0; }
+.t5 :focus-visible { outline: 2px solid var(--t5-accent); outline-offset: 3px; border-radius: 14px; }
+.t5 svg { flex: none; }
+
+/* Fondo: un halo de acento muy suave arriba. */
+.t5-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(60% 40% at 50% 0%, color-mix(in srgb, var(--t5-accent) 16%, transparent), transparent 70%); }
+
+.t5-card { position: relative; z-index: 1; width: min(440px, 100%); margin: 0 auto; }
+.t5-card > * { animation: t5-in .7s var(--ease) both; }
+.t5-card > :nth-child(2) { animation-delay: .06s; }
+.t5-card > :nth-child(3) { animation-delay: .12s; }
+.t5-card > :nth-child(4) { animation-delay: .18s; }
+.t5-card > :nth-child(5) { animation-delay: .24s; }
+.t5-card > :nth-child(6) { animation-delay: .3s; }
+@keyframes t5-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* --- Cabecera ------------------------------------------------------------- */
+.t5-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.t5-avatar { position: relative; display: grid; place-items: center; width: 104px; aspect-ratio: 1; border-radius: 50%; padding: 3px; background: conic-gradient(from 210deg, var(--t5-accent), #ffc36b, var(--t5-accent)); }
+.t5-avatar span { display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid var(--bg); border-radius: 50%; background: linear-gradient(145deg, color-mix(in srgb, var(--t5-accent) 22%, var(--card)), var(--card)); font-weight: 600; font-size: 2rem; letter-spacing: -.04em; }
+.t5-status { display: inline-flex; align-items: center; gap: 7px; margin-top: -12px !important; padding: 5px 11px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: .74rem; font-weight: 500; position: relative; z-index: 1; }
+.t5-status i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
+.t5 h1 { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 1.65rem; font-weight: 650; line-height: 1.15; }
+.t5-verified { width: 22px; height: 22px; }
+.t5-verified path:first-child { fill: var(--t5-accent); }
+.t5-check { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.t5-role { margin-top: 4px !important; font-weight: 500; }
+.t5-location { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px !important; color: var(--muted); font-size: .88rem; }
+.t5-location svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.t5-bio { max-width: 360px; margin-top: 14px !important; color: var(--muted); font-size: .95rem; text-wrap: pretty; }
+
+/* --- Redes ---------------------------------------------------------------- */
+.t5-socials { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
+.t5-socials a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ink); background: var(--card); box-shadow: var(--shadow), 0 0 0 1px var(--line); transition: transform .3s var(--ease), color .2s, box-shadow .3s; }
+.t5-socials a:hover { transform: translateY(-3px); color: var(--t5-accent); }
+.t5-socials a:active { transform: scale(.94); }
+.t5-socials svg { width: 20px; height: 20px; }
+
+/* --- Acciones ------------------------------------------------------------- */
+.t5-actions { display: flex; gap: 8px; margin-top: 22px; }
+.t5-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 52px; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow), 0 0 0 1px var(--line); font: 600 .95rem/1 var(--t5-font), sans-serif; cursor: pointer; transition: transform .2s var(--ease), background .2s; }
+.t5-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t5-btn:active { transform: scale(.97); }
+.t5-btn-primary { flex: 1; background: var(--ink); color: var(--bg); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .5); }
+.t5-btn-primary:hover { background: color-mix(in srgb, var(--ink) 88%, var(--t5-accent)); }
+.t5-toast { position: fixed; z-index: 10; left: 50%; bottom: 24px; padding: 11px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: .88rem; font-weight: 500; opacity: 0; pointer-events: none; transform: translate(-50%, 14px); transition: opacity .3s, transform .4s var(--ease); }
+.t5-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* --- Destacado ------------------------------------------------------------ */
+.t5-featured { position: relative; display: grid; grid-template-columns: 84px 1fr; grid-template-areas: "art copy" "cta cta"; gap: 14px 16px; margin-top: 14px; padding: 14px; overflow: hidden; border-radius: 22px; background: var(--card); box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--t5-accent) 35%, var(--line)); transition: transform .3s var(--ease); }
+.t5-featured:hover { transform: translateY(-2px); }
+.t5-featured::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--t5-accent) 14%, transparent) 50%, transparent 60%) -200% 0 / 250% 100% no-repeat; animation: t5-sheen 5s 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes t5-sheen { 0%, 60% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.t5-featured-art { grid-area: art; position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: linear-gradient(160deg, #2b1a17, #6b2a1f 55%, #ff6b4a); }
+.t5-featured-art i { position: absolute; border-radius: 50%; }
+.t5-featured-art i:nth-child(1) { width: 46%; aspect-ratio: 1; left: 12%; top: 16%; background: radial-gradient(circle at 40% 35%, #ffe6b0, #ffb067 60%, transparent 62%); box-shadow: 0 0 20px #ffb067; }
+.t5-featured-art i:nth-child(2) { width: 9%; aspect-ratio: 1; right: 20%; top: 22%; background: #fff3d6; box-shadow: 0 0 10px #fff3d6, -22px 30px 0 -1px #ffd08a, 6px 46px 0 0 #fff3d6; }
+.t5-featured-art i:nth-child(3) { left: -10%; right: -10%; bottom: -30%; height: 55%; border-radius: 50% 50% 0 0; background: #1c1210; }
+.t5-featured-copy { grid-area: copy; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.t5-badge { align-self: flex-start; margin-bottom: 4px; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--t5-accent) 16%, transparent); color: var(--t5-accent); font-size: .7rem; font-weight: 600; letter-spacing: .02em; }
+.t5-featured-copy strong { font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; }
+.t5-featured-copy small { color: var(--muted); font-size: .82rem; }
+.t5-featured-cta { grid-area: cta; display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 46px; border-radius: 14px; background: var(--t5-accent); color: #fff; font-weight: 600; font-size: .92rem; }
+.t5-featured-cta span { transition: transform .3s var(--ease); }
+.t5-featured:hover .t5-featured-cta span { transform: translateX(4px); }
+
+/* --- Enlaces -------------------------------------------------------------- */
+.t5-links { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.t5-links li { animation: t5-in .6s calc(.34s + var(--i) * .05s) var(--ease) both; }
+.t5-links a { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 16px 10px 10px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow), 0 0 0 1px var(--line); transition: transform .25s var(--ease), box-shadow .25s; }
+.t5-links a:hover { transform: translateY(-2px); box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--t5-accent) 45%, var(--line)); }
+.t5-links a:active { transform: scale(.985); }
+.t5-link-icon { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 13px; background: var(--soft); color: var(--ink); transition: background .25s, color .25s; }
+.t5-links a:hover .t5-link-icon { background: color-mix(in srgb, var(--t5-accent) 14%, var(--soft)); color: var(--t5-accent); }
+.t5-link-icon svg { width: 21px; height: 21px; }
+.t5-link-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.t5-link-copy strong { font-size: .98rem; font-weight: 600; letter-spacing: -.01em; }
+.t5-link-copy small { overflow: hidden; color: var(--muted); font-size: .82rem; white-space: nowrap; text-overflow: ellipsis; }
+.t5-arrow { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease), stroke .2s; }
+.t5-links a:hover .t5-arrow { transform: translate(2px, -2px); stroke: var(--t5-accent); }
+
+/* --- Pie ------------------------------------------------------------------ */
+.t5-footer { margin-top: 34px; text-align: center; font-size: .8rem; color: var(--muted); }
+.t5-footer a { display: inline-flex; gap: 4px; padding: 8px 14px; border-radius: 999px; transition: background .2s; }
+.t5-footer a:hover { background: var(--card); }
+.t5-footer b { color: var(--ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .t5 *, .t5 *::before, .t5 *::after { animation: none !important; transition: none !important; }
+}
