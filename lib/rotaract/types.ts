@@ -1,0 +1,76 @@
+import type { Minutes } from "@/lib/rotaract-minutes";
+
+/** Datos del club v2. Todo campo nuevo es opcional: los datos v1 se leen sin pérdida. */
+export type Mark = "present" | "absent" | "excused";
+export type Member = {
+  id: string; name: string; joined: string; retired?: string;
+  applicant?: boolean; applicantMeetings?: boolean[]; applicantWorks?: boolean[];
+  cargo?: string; cc?: string; phone?: string; email?: string; birthday?: string;
+};
+export type Meeting = { date: string; held: boolean; marks: Record<string, Mark>; minutes?: Minutes; reason?: string };
+export type EventType = "reunion" | "evento" | "obra";
+export type ClubEvent = { id: string; title: string; date: string; time: string; place: string; note: string; type?: EventType };
+export type TreasuryPlan = "monthly" | "semester" | "annual";
+export type TreasuryPayment = { id: string; memberId: string; plan: TreasuryPlan; period: string; amount: number; paidAt: string };
+export type Movement = { id: string; date: string; kind: "in" | "out"; amount: number; concept: string };
+export type TreasurySettings = { opening?: { amount: number; date: string }; goals?: Record<string, number> };
+export type TreasuryData = { plans: Record<string, TreasuryPlan>; payments: TreasuryPayment[]; movements: Movement[]; settings: TreasurySettings };
+export type ClubData = { members: Member[]; sessions: Meeting[]; events: ClubEvent[]; treasury: TreasuryData };
+
+export type Module = "reuniones" | "actas" | "tesoreria" | "socios";
+export const MODULES: { id: Module; label: string }[] = [
+  { id: "reuniones", label: "Reuniones" }, { id: "actas", label: "Actas" }, { id: "tesoreria", label: "Tesorería" }, { id: "socios", label: "Socios" },
+];
+export type Perms = Partial<Record<Module, boolean>>;
+export type Me = { id: string; email: string; name: string | null; birthday: string | null; status: "pendiente" | "activo" | "inactivo"; isAdmin: boolean; perms: Perms; memberId: string | null; mustChangePassword: boolean };
+
+export const CARGOS = ["Presidente/a", "Vicepresidente/a", "Secretario/a", "Tesorero/a", "Fiscal", "Macero/a", "Director/a de Servicio a la Comunidad", "Director/a de Imagen Pública", "Director/a de Desarrollo Profesional", "Director/a de Servicio Internacional", "Past presidente/a"];
+
+const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const arr = <T,>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];
+
+export function emptyTreasury(): TreasuryData { return { plans: {}, payments: [], movements: [], settings: {} }; }
+export function normalizeTreasury(v: unknown): TreasuryData {
+  const t = obj(v) ? v : {};
+  const s = obj(t.settings) ? t.settings : {};
+  const opening = obj(s.opening) ? { amount: Math.max(0, Number(s.opening.amount) || 0), date: String(s.opening.date || "") } : undefined;
+  return {
+    plans: obj(t.plans) ? t.plans as Record<string, TreasuryPlan> : {},
+    payments: arr<TreasuryPayment>(t.payments),
+    movements: arr<Movement>(t.movements),
+    settings: { ...(opening ? { opening } : {}), ...(obj(s.goals) ? { goals: s.goals as Record<string, number> } : {}) },
+  };
+}
+export function normalizeData(v: unknown): ClubData {
+  const d = obj(v) ? v : {};
+  return {
+    members: arr<Member>(d.members).filter((m) => m && typeof m.id === "string"),
+    sessions: arr<Meeting>(d.sessions).filter((s) => s && typeof s.date === "string").map((s) => ({ ...s, marks: obj(s.marks) ? s.marks : {} })),
+    events: arr<ClubEvent>(d.events).filter((e) => e && typeof e.id === "string").map((e) => ({ ...e, time: e.time ?? "", place: e.place ?? "", note: e.note ?? "" })),
+    treasury: normalizeTreasury(d.treasury),
+  };
+}
+export const emptyData = (): ClubData => ({ members: [], sessions: [], events: [], treasury: emptyTreasury() });
+
+/** Comparación estable: ignora el orden de claves y los indefinidos. */
+export function canon(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canon).join(",")}]`;
+  if (obj(v)) return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}`;
+  return JSON.stringify(v ?? null);
+}
+export const same = (a: unknown, b: unknown) => canon(a) === canon(b);
+
+/** Qué módulos tocó un cambio. Lo usa el servidor para validar permisos. */
+export function touchedModules(before: ClubData, after: ClubData): Set<Module> {
+  const out = new Set<Module>();
+  if (!same(before.members, after.members)) out.add("socios");
+  if (!same(before.treasury, after.treasury)) out.add("tesoreria");
+  if (!same(before.events, after.events)) out.add("reuniones");
+  // Una reunión vacía (creada solo para guardar su acta) no cuenta como cambio de Reuniones.
+  const strip = (s: Meeting[]) => s.filter((x) => !x.held || x.reason || Object.keys(x.marks).length)
+    .map((x) => ({ date: x.date, held: x.held, marks: x.marks, reason: x.reason })).sort((a, b) => a.date.localeCompare(b.date));
+  const mins = (s: Meeting[]) => s.filter((x) => x.minutes).map((x) => [x.date, x.minutes]).sort();
+  if (!same(strip(before.sessions), strip(after.sessions))) out.add("reuniones");
+  if (!same(mins(before.sessions), mins(after.sessions))) out.add("actas");
+  return out;
+}

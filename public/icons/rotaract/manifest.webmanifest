@@ -2,7 +2,7 @@
   "id": "/rotaract",
   "name": "Rotaract Nuevo Medellín",
   "short_name": "Rotaract",
-  "description": "Calendario y asistencia de Rotaract Nuevo Medellín.",
+  "description": "Reuniones, actas, eventos y tesorería de Rotaract Nuevo Medellín.",
   "lang": "es-CO",
   "start_url": "/rotaract",
   "scope": "/rotaract",
@@ -27,6 +27,33 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "productivity",
+    "social"
+  ],
+  "orientation": "portrait",
+  "shortcuts": [
+    {
+      "name": "Reuniones",
+      "url": "/rotaract#reuniones",
+      "icons": [
+        {
+          "src": "/icons/rotaract/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Tesorería",
+      "url": "/rotaract#tesoreria",
+      "icons": [
+        {
+          "src": "/icons/rotaract/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

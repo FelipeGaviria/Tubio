@@ -7,6 +7,9 @@ export async function POST(request: Request) {
   try { body = await request.json(); } catch { return Response.json({ error: "Solicitud inválida" }, { status: 400 }); }
   if (typeof body.gate !== "string" || typeof body.code !== "string") return Response.json({ error: "Solicitud inválida" }, { status: 400 });
 
+  // El código de Rotaract solo lo usa el servidor; desde afuera no se puede probar.
+  if (body.gate === "rotaract") return Response.json({ error: "Rotaract ahora entra con cuenta" }, { status: 400 });
+
   const { response, result } = await checkPrivateAccess(request, body.gate, body.code);
   const token = "token" in result ? result.token : undefined;
   const publicResult = { ...result };
