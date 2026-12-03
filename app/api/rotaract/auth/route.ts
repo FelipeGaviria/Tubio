@@ -1,5 +1,5 @@
 import {
-  changeOwnPassword, clearTokens, configured, countPending, createProfile, getProfile, getSession, isTaken, linkProfile, listProfiles, readBody,
+  changeOwnPassword, clearTokens, configured, countPending, createProfile, getProfile, getSession, isTaken, linkProfile, listProfiles, readBody, failMessage,
   readClub, relink, signIn, signOut, signUp, takenCargos, toMe, unclaimed, updateProfile, validEmail, validPassword, writeTokens, type ProfileRow, type Session,
 } from "@/lib/rotaract/server";
 import { cargoPeriod, CARGOS_ELEGIBLES, CARGOS_REPETIBLES, DEV } from "@/lib/rotaract/types";
@@ -179,5 +179,5 @@ export async function POST(request: Request) {
       }
       default: return err("Acción desconocida");
     }
-  } catch { return err("El servidor no respondió. Inténtalo de nuevo.", 503); }
+  } catch (e) { console.error("rotaract", e); return err(failMessage(e), 503); }
 }

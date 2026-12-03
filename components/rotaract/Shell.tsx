@@ -37,7 +37,7 @@ const shownName = (me: Me) => me.nickname || [me.name, me.lastName].filter(Boole
 const subLine = (me: Me) => [me.isAdmin && me.cargo !== DEV ? "Admin" : null, me.cargo && me.cargo !== SIN_CARGO ? me.cargo : null].filter(Boolean).join(" · ") || "Rotaract";
 
 /**
- * Menú lateral tipo ChatGPT en el celular: se abre deslizando a la derecha (o con «Más»),
+ * Menú lateral tipo ChatGPT en el celular: sale por la derecha deslizando a la izquierda (o con «Más»),
  * sigue al dedo y lo de atrás queda visible pero desenfocado.
  */
 function useDrawer(appRef: React.RefObject<HTMLDivElement | null>) {
@@ -64,13 +64,13 @@ function useDrawer(appRef: React.RefObject<HTMLDivElement | null>) {
       const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
       if (!mode) {
         if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-        // Solo arrastres horizontales: abrir hacia la derecha, cerrar hacia la izquierda.
-        if (Math.abs(dx) < Math.abs(dy) * 1.4 || (openRef.current ? dx > 0 : dx < 0)) { mode = "skip"; return; }
+        // Solo arrastres horizontales: abrir hacia la izquierda, cerrar hacia la derecha.
+        if (Math.abs(dx) < Math.abs(dy) * 1.4 || (openRef.current ? dx < 0 : dx > 0)) { mode = "skip"; return; }
         mode = "drag"; el.classList.add("rx-dragging", "rx-drawer-on");
       }
       // El arrastre es del menú: que el navegador no lo tome como «atrás» ni desplace la página.
       if (e.cancelable) e.preventDefault();
-      p = Math.max(0, Math.min(1, (openRef.current ? 1 : 0) + dx / W()));
+      p = Math.max(0, Math.min(1, (openRef.current ? 1 : 0) - dx / W()));
       el.style.setProperty("--p", p.toFixed(3));
     };
     const end = () => { if (mode === "drag") set(openRef.current ? p > 0.7 : p > 0.3); mode = ""; };
@@ -89,13 +89,16 @@ export function Shell(p: Props) {
   const [drawer, setDrawer] = useDrawer(appRef);
   const [editOpen, setEditOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  // Cada toque a Inicio le da una vuelta entera a la rueda (abajo en el celular y en el menú de PC).
+  const [turns, setTurns] = useState(0);
+  const spin = { transform: `rotate(${turns * 360}deg)` };
   useBlob();
   const closeDrawer = useCallback(() => setDrawer(false), [setDrawer]);
   useEscape(drawer, closeDrawer);
   useEffect(() => { const t = window.setTimeout(() => { try { setCollapsed(localStorage.getItem("tubio-rotaract-nav") === "1"); } catch { /* nada */ } }, 0); return () => window.clearTimeout(t); }, []);
   const collapse = () => { const v = !collapsed; setCollapsed(v); try { localStorage.setItem("tubio-rotaract-nav", v ? "1" : "0"); } catch { /* nada */ } };
   const visible = SECTIONS.filter((s) => !s.admin || p.me.isAdmin);
-  const go = (s: Section) => { p.onSelect(s); setDrawer(false); setMenu(false); };
+  const go = (s: Section) => { if (s === "inicio") setTurns((t) => t + 1); p.onSelect(s); setDrawer(false); setMenu(false); };
   const edit = () => { setEditOpen(true); setDrawer(false); setMenu(false); };
 
   const tools = <div className="rx-tools">
@@ -107,7 +110,7 @@ export function Shell(p: Props) {
   </div>;
 
   const navBtn = (s: Item) => <button type="button" key={s.id} className={p.section === s.id ? "on" : ""} aria-current={p.section === s.id ? "page" : undefined} onClick={() => go(s.id)} title={collapsed ? s.label : undefined}>
-    <span className="rx-ib"><Icon name={s.icon} /></span><span className="rx-tx"><strong>{s.label}</strong><small>{s.hint}</small></span>
+    <span className="rx-ib">{s.id === "inicio" ? <span className="rx-ib-wheel" style={spin}><RotaryWheel decorative /></span> : <Icon name={s.icon} />}</span><span className="rx-tx"><strong>{s.label}</strong><small>{s.hint}</small></span>
     {s.id === "roles" && p.pending > 0 && <i className="rx-badge-count">{p.pending}</i>}</button>;
   const bottomBtn = (id: Section) => { const s = SECTIONS.find((x) => x.id === id)!; return <button type="button" className={p.section === id ? "on" : ""} aria-current={p.section === id ? "page" : undefined} onClick={() => go(id)}><Icon name={s.icon} /><span>{s.label}</span></button>; };
   const meBlock = <><span className="rx-av">{initials(shownName(p.me))}</span><span className="rx-tx">{shownName(p.me)}<small>{subLine(p.me)}</small></span></>;
@@ -133,7 +136,6 @@ export function Shell(p: Props) {
 
     <div className="rx-main-wrap">
       <header className="rx-mtop">
-        <button type="button" className="rx-tool rx-burger" onClick={() => setDrawer(true)} aria-label="Abrir menú" aria-expanded={drawer}><Icon name="menu" /></button>
         <button type="button" className="rx-mtop-logo" onClick={() => window.location.reload()} aria-label="Actualizar Rotaract"><Image src="/images/clubs/rotaract-nuevo-medellin.png" alt="Rotaract Nuevo Medellín" width={120} height={42} priority /></button>
         {tools}
       </header>
@@ -143,7 +145,7 @@ export function Shell(p: Props) {
 
     <nav className="rx-bottom" aria-label="Secciones">
       {bottomBtn("calendario")}{bottomBtn("actas")}
-      <button type="button" className={`rx-wheel-btn ${p.section === "inicio" ? "on" : ""}`} aria-current={p.section === "inicio" ? "page" : undefined} onClick={() => go("inicio")} aria-label="Inicio"><span className="rx-wheel-face"><RotaryWheel decorative /></span></button>
+      <button type="button" className={`rx-wheel-btn ${p.section === "inicio" ? "on" : ""}`} aria-current={p.section === "inicio" ? "page" : undefined} onClick={() => go("inicio")} aria-label="Inicio"><span className="rx-wheel-face" style={spin}><RotaryWheel decorative /></span></button>
       {bottomBtn("tesoreria")}
       <button type="button" className={SECTIONS.some((s) => s.more && s.id === p.section) ? "on" : ""} onClick={() => setDrawer(true)} aria-expanded={drawer}><Icon name="menu" /><span>Más</span></button>
     </nav>

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
-  adminDeleteUser, adminSetPassword, configured, getSession, isActive, isTaken, linkProfile, listProfiles, readBody, readClub, relink, takenCargos, toMe, updateProfile,
+  adminDeleteUser, failMessage, adminSetPassword, configured, getSession, isActive, isTaken, linkProfile, listProfiles, readBody, readClub, relink, takenCargos, toMe, updateProfile,
 } from "@/lib/rotaract/server";
 import { cargoPeriod, CARGOS_ELEGIBLES, CARGOS_REPETIBLES, DEV, MODULES, type Perms } from "@/lib/rotaract/types";
 
@@ -111,5 +111,5 @@ export async function POST(request: Request) {
       }
       default: return err("Acción desconocida");
     }
-  } catch { return err("El servidor no respondió. Inténtalo de nuevo.", 503); }
+  } catch (e) { console.error("rotaract", e); return err(failMessage(e), 503); }
 }

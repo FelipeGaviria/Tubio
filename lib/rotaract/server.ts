@@ -60,7 +60,12 @@ export async function adminDeleteUser(userId: string) {
 /* ---------- Perfiles (tabla rotaract_profiles, solo con la llave secreta) ---------- */
 async function rest(query: string, init: RequestInit = {}) {
   const r = await fetch(`${URL_BASE}/rest/v1/rotaract_profiles${query}`, { cache: "no-store", ...init, headers: { ...json, ...serviceHeaders(), Prefer: "return=representation", ...(init.headers ?? {}) } });
-  if (!r.ok) throw new Error(`perfiles ${r.status}`);
+  if (!r.ok) {
+    // PGRST204 = columna que no existe: falta correr el SQL nuevo en Supabase.
+    const body = await r.text().catch(() => "");
+    console.error("rotaract_profiles", r.status, body.slice(0, 300));
+    throw new Error(r.status === 400 && /PGRST204|column/i.test(body) ? "perfiles sin columnas" : `perfiles ${r.status}`);
+  }
   return await r.json().catch(() => []) as Row[];
 }
 export const getProfile = async (userId: string) => (await rest(`?user_id=eq.${encodeURIComponent(userId)}&select=*`))[0] ?? null;
@@ -79,6 +84,10 @@ export async function takenCargos(exceptUserId = "") {
 }
 /** Error del índice único de la base (dos personas eligieron el mismo cargo al mismo tiempo). */
 export const isTaken = (e: unknown) => e instanceof Error && e.message === "perfiles 409";
+/** Mensaje claro cuando algo falla con la base de datos. */
+export const failMessage = (e: unknown) => e instanceof Error && e.message === "perfiles sin columnas"
+  ? "Falta actualizar la base de datos del club (el SQL nuevo en Supabase). Avísale al desarrollador."
+  : "El servidor no respondió. Inténtalo de nuevo.";
 
 /* ---------- Sesión en cookie ---------- */
 async function readTokens(): Promise<Tokens | null> {
