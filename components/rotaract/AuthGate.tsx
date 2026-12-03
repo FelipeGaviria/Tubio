@@ -1,9 +1,28 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/rotaract/Icon";
-import type { Me } from "@/lib/rotaract/types";
+import { CARGOS_ELEGIBLES, CARGOS_REPETIBLES, cargoPeriod, DEV, needsCargo, type Me } from "@/lib/rotaract/types";
+
+const CARGO_IC: Record<string, string> = { "Presidente/a": "P", "Vicepresidente/a": "VP", "Secretario/a": "S", "Tesorero/a": "T", "Macero/a": "M", ICO: "ICO", "Socio/a": "So", Aspirante: "A" };
+
+/** Cargos en tarjetas: los de junta ya tomados este año salen bloqueados. */
+function CargoPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const [taken, setTaken] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/rotaract/auth?cargos=1", { cache: "no-store", credentials: "same-origin" }).then((r) => r.json()).then((j) => { if (alive) setTaken(Array.isArray(j.taken) ? j.taken : []); }).catch(() => { if (alive) setTaken([]); });
+    return () => { alive = false; };
+  }, []);
+  return <fieldset className="rx-cargos" aria-busy={taken === null}>
+    <legend>Tu cargo en el club · {cargoPeriod().replace("-", "–")}</legend>
+    <div>{CARGOS_ELEGIBLES.map((c, i) => { const busy = !!taken?.includes(c); return <label key={c} className={`rx-cargo ${value === c ? "on" : ""} ${busy ? "busy" : ""}`} style={{ "--i": i } as React.CSSProperties}>
+      <input type="radio" name="cargo" value={c} checked={value === c} disabled={busy || taken === null} onChange={() => onChange(c)} />
+      <b>{CARGO_IC[c]}</b><span>{c}<small>{busy ? "Ya lo tiene alguien" : CARGOS_REPETIBLES.has(c) ? "Varias personas" : "Uno por año"}</small></span>
+    </label>; })}</div>
+  </fieldset>;
+}
 
 type Action = (body: Record<string, unknown>) => Promise<{ error?: string }>;
 
@@ -34,6 +53,7 @@ export function AuthGate({ me, configured, action, onLogout }: { me: Me | null; 
   const [pw2, setPw2] = useState("");
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
+  const [cargo, setCargo] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -75,12 +95,22 @@ export function AuthGate({ me, configured, action, onLogout }: { me: Me | null; 
     </Card>;
   }
 
-  if (!me.name || !me.birthday) return <Card title="Completa tu perfil" sub="Dos datos y listo. Tu cumpleaños aparecerá en el calendario del club.">
-    <form onSubmit={(e) => run(e, { action: "profile", name, birthday })}>
+  const dev = me.cargo === DEV;
+  if (!me.name || !me.birthday) return <Card title="Completa tu perfil" sub={dev ? "Dos datos y listo." : "Tres datos y listo. Tu cumpleaños aparecerá en el calendario del club."}>
+    <form onSubmit={(e) => run(e, { action: "profile", name, birthday, cargo })}>
       <label className="rx-field"><span>Nombre</span><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como te conocen en el club" maxLength={80} required /></label>
       <label className="rx-field"><span>Fecha de cumpleaños</span><input type="date" value={birthday} max={new Date().toISOString().slice(0, 10)} min="1920-01-01" onChange={(e) => setBirthday(e.target.value)} required /></label>
+      {!dev && <CargoPicker value={cargo} onChange={setCargo} />}
       {err}
-      <button className="rx-btn" disabled={busy || name.trim().length < 2 || !birthday}>{busy ? "Guardando…" : "Guardar"}</button>
+      <button className="rx-btn" disabled={busy || name.trim().length < 2 || !birthday || (!dev && !cargo)}>{busy ? "Guardando…" : "Guardar"}</button>
+    </form>{out}
+  </Card>;
+
+  if (needsCargo(me)) return <Card title="Nuevo año rotario" sub={`Empieza el periodo ${cargoPeriod().replace("-", "–")}. Elige tu cargo para este año: puede ser el mismo si sigue libre.`}>
+    <form onSubmit={(e) => run(e, { action: "cargo", cargo })}>
+      <CargoPicker value={cargo} onChange={setCargo} />
+      {err}
+      <button className="rx-btn" disabled={busy || !cargo}>{busy ? "Guardando…" : "Asumir cargo"}</button>
     </form>{out}
   </Card>;
 

@@ -8,10 +8,12 @@ import { Home } from "@/components/rotaract/Home";
 import { Icon } from "@/components/rotaract/Icon";
 import { Meetings } from "@/components/rotaract/Meetings";
 import { Members } from "@/components/rotaract/Members";
+import { PCard } from "@/components/rotaract/PCard";
 import { Roles } from "@/components/rotaract/Roles";
 import { SECTIONS, Shell, type Section } from "@/components/rotaract/Shell";
 import { Treasury } from "@/components/rotaract/Treasury";
 import { lastSaturday } from "@/lib/rotaract/dates";
+import { needsCargo } from "@/lib/rotaract/types";
 import { useClub } from "@/lib/rotaract/useClub";
 
 const INVOCATION = "Que en esta reunión se afiance la amistad y el compañerismo, quede impresa la huella del servicio en pro de la comunidad y se fortalezca la compresión entre nosotros para poder llevarla a todas las personas del mundo. Que contribuyamos a dignificar nuestro país, cultivando una personalidad ética y moralmente intachable, y ratifiquemos que nuestra juventud es símbolo de renovación dispuesta a aportar todo de sí en favor del progreso y el futuro de la patria, para que se cumplan nuestros anhelos de paz, justicia, solidaridad y respeto por los derechos humanos. Que así sea.";
@@ -21,9 +23,11 @@ function Varios() {
   return <div className="rx-varios">
     <div className="rx-head"><h1>Varios</h1><p>Recursos del club.</p></div>
     <details className="rx-card rx-details" open><summary><Icon name="doc" />Invocación de Rotaract</summary><p className="rx-invocation">{INVOCATION}</p></details>
-    <div className="rx-grid">
-      <a className="rx-card rx-res" href="https://canva.link/cht51ie2z8dqz2w" target="_blank" rel="noopener noreferrer"><Icon name="apps" /><span>Diapositivas de bienvenida<small>Abrir presentación en Canva</small></span><Icon name="external" /></a>
-      <a className="rx-card rx-res" href="https://www.instagram.com/rtc.nuevomedellin/" target="_blank" rel="noopener noreferrer"><Icon name="share" /><span>Instagram del club<small>@rtc.nuevomedellin</small></span><Icon name="external" /></a>
+    <div className="rx-pgrid">
+      <PCard tone="var(--rx-c-obra)" onClick={() => window.open("https://canva.link/cht51ie2z8dqz2w", "_blank", "noopener,noreferrer")} label="Abrir diapositivas de bienvenida en Canva"
+        media={<span className="rx-bigicon"><Icon name="apps" /></span>} title="Diapositivas" meta="Bienvenida" sub="Abrir en Canva" />
+      <PCard tone="var(--rx-c-cumple)" onClick={() => window.open("https://www.instagram.com/rtc.nuevomedellin/", "_blank", "noopener,noreferrer")} label="Abrir el Instagram del club"
+        media={<span className="rx-bigicon"><Icon name="share" /></span>} title="Instagram" meta="@rtc.nuevomedellin" sub="Redes del club" />
     </div>
   </div>;
 }
@@ -68,7 +72,7 @@ export function RotaractApp() {
   const ready = auth.ready && (!me || me.status !== "activo" || data);
   let body: React.ReactNode;
   if (!ready) body = <div className="rx-loading" role="status" aria-label="Cargando"><RotaryWheel decorative /></div>;
-  else if (!me || me.status !== "activo" || !me.name || !me.birthday || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
+  else if (!me || me.status !== "activo" || !me.name || !me.birthday || needsCargo(me) || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
   else if (data) {
     const s = section === "roles" && !me.isAdmin ? "inicio" : section;
     body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} night={night} onTheme={theme} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>

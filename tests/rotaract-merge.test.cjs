@@ -72,3 +72,27 @@ test('los datos v1 se leen sin pérdida', () => {
   assert.equal(d.sessions[0].reason, 'Festivo');
   assert.deepEqual(d.treasury.movements, []);
 });
+
+const { cargoPeriod, needsCargo, canEdit } = load('lib/rotaract/types.ts');
+
+test('el año rotario de cargos cambia el 1 de julio (el primero, en 2027)', () => {
+  assert.equal(cargoPeriod(new Date(2026, 11, 3)), '2026-2027');
+  assert.equal(cargoPeriod(new Date(2027, 5, 30, 23, 59)), '2026-2027');
+  assert.equal(cargoPeriod(new Date(2027, 6, 1, 0, 1)), '2027-2028');
+});
+
+test('quien tiene cargo de un año anterior debe elegir de nuevo; el desarrollador nunca', () => {
+  assert.equal(needsCargo({ cargo: 'Tesorero/a', cargoPeriod: cargoPeriod() }), false);
+  assert.equal(needsCargo({ cargo: 'Tesorero/a', cargoPeriod: '2020-2021' }), true);
+  assert.equal(needsCargo({ cargo: null, cargoPeriod: null }), true);
+  assert.equal(needsCargo({ cargo: 'Desarrollador', cargoPeriod: null }), false);
+});
+
+test('el cargo da permisos: tesorería al tesorero, actas a la secretaria', () => {
+  const me = (cargo) => ({ isAdmin: false, perms: {}, cargo });
+  assert.equal(canEdit(me('Tesorero/a'), 'tesoreria'), true);
+  assert.equal(canEdit(me('Tesorero/a'), 'socios'), false);
+  assert.equal(canEdit(me('Secretario/a'), 'actas'), true);
+  assert.equal(canEdit(me('Macero/a'), 'actas'), false);
+  assert.equal(canEdit({ isAdmin: true, perms: {}, cargo: 'Socio/a' }, 'socios'), true);
+});

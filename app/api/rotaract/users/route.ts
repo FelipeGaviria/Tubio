@@ -1,8 +1,8 @@
 import { randomInt } from "node:crypto";
 import {
-  adminDeleteUser, adminSetPassword, configured, getSession, isActive, linkProfile, listProfiles, readBody, toMe, updateProfile,
+  adminDeleteUser, adminSetPassword, configured, getSession, isActive, isTaken, linkProfile, listProfiles, readBody, takenCargos, toMe, updateProfile,
 } from "@/lib/rotaract/server";
-import { MODULES, type Perms } from "@/lib/rotaract/types";
+import { cargoPeriod, CARGOS_ELEGIBLES, CARGOS_REPETIBLES, DEV, MODULES, type Perms } from "@/lib/rotaract/types";
 
 const err = (error: string, status = 400) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
 const ok = (body: unknown) => Response.json(body, { headers: { "cache-control": "no-store" } });
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
     if (!target) return err("Usuario no encontrado", 404);
     const self = target.user_id === s.me.id;
     const activeAdmins = all.filter((r) => r.is_admin && r.status === "activo").length;
+    // La cuenta del desarrollador no la puede tocar ningún otro admin.
+    if (target.cargo === DEV && !self && body.action !== "approve") return err("La cuenta del desarrollador no se puede modificar");
 
     switch (body.action) {
       case "approve": {
@@ -63,6 +65,20 @@ export async function POST(request: Request) {
         if (self && !isAdmin) return err("No puedes quitarte tu propio admin");
         if (target.is_admin && !isAdmin && activeAdmins <= 1) return err("Debe quedar al menos un admin");
         const row = await updateProfile(target.user_id, { perms, is_admin: isAdmin });
+        return ok({ user: row && toMe(row) });
+      }
+      case "cargo": {
+        const cargo = body.cargo;
+        if (typeof cargo !== "string" || !CARGOS_ELEGIBLES.includes(cargo)) return err("Cargo inválido");
+        if (self && s.me.cargo === DEV) return err("Tu cargo es Desarrollador");
+        if (!CARGOS_REPETIBLES.has(cargo) && (await takenCargos(target.user_id)).includes(cargo)) return err(`${cargo} ya lo tiene otra persona este año`);
+        let row;
+        try { row = await updateProfile(target.user_id, { cargo, cargo_period: cargoPeriod() }); }
+        catch (e) { if (isTaken(e)) return err(`${cargo} ya lo tiene otra persona este año`); throw e; }
+        if (row && row.status === "activo") {
+          const memberId = await linkProfile(request, row);
+          if (memberId && memberId !== row.member_id) row = await updateProfile(target.user_id, { member_id: memberId }) ?? row;
+        }
         return ok({ user: row && toMe(row) });
       }
       case "resetPassword": {

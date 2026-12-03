@@ -1,7 +1,16 @@
 import {
-  changeOwnPassword, clearTokens, configured, countPending, createProfile, getProfile, getSession, linkProfile, readBody,
-  signIn, signOut, signUp, toMe, updateProfile, validEmail, validPassword, writeTokens,
+  changeOwnPassword, clearTokens, configured, countPending, createProfile, getProfile, getSession, isTaken, linkProfile, readBody,
+  signIn, signOut, signUp, takenCargos, toMe, updateProfile, validEmail, validPassword, writeTokens, type Session,
 } from "@/lib/rotaract/server";
+import { cargoPeriod, CARGOS_ELEGIBLES, CARGOS_REPETIBLES, DEV } from "@/lib/rotaract/types";
+
+/** Valida el cargo elegido: que exista y que nadie más lo tenga este año rotario. Devuelve el error o null. */
+async function cargoError(s: Session, cargo: unknown) {
+  if (typeof cargo !== "string" || !CARGOS_ELEGIBLES.includes(cargo)) return "Elige tu cargo en el club";
+  if (!CARGOS_REPETIBLES.has(cargo) && (await takenCargos(s.me.id)).includes(cargo)) return `${cargo} ya lo tiene otra persona este año. Elige otro.`;
+  return null;
+}
+const TAKEN = "Alguien acaba de tomar ese cargo. Elige otro.";
 
 // Freno propio contra intentos repetidos (además del de Supabase): 10 fallos por IP cada 15 min.
 const fails = new Map<string, { n: number; until: number }>();
@@ -12,11 +21,13 @@ const fail = (ip: string) => { const f = fails.get(ip); const fresh = !f || f.un
 const err = (error: string, status = 400) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
 const ok = (body: unknown) => Response.json(body, { headers: { "cache-control": "no-store" } });
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!configured()) return ok({ configured: false, user: null });
   try {
     const s = await getSession();
     if (!s) return ok({ configured: true, user: null });
+    // Cargos ya tomados este año (solo los nombres de los cargos, sin datos de nadie).
+    if (new URL(request.url).searchParams.has("cargos")) return ok({ period: cargoPeriod(), taken: await takenCargos(s.me.id) });
     return ok({ configured: true, user: s.me, pendingCount: s.me.isAdmin && s.me.status === "activo" ? await countPending() : 0 });
   } catch { return err("No fue posible consultar tu cuenta", 503); }
 }
@@ -64,11 +75,31 @@ export async function POST(request: Request) {
         const birthday = String(body.birthday ?? "");
         if (name.length < 2 || name.length > 80) return err("Escribe tu nombre");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || birthday > new Date().toISOString().slice(0, 10) || birthday < "1920-01-01") return err("Elige una fecha de cumpleaños válida");
-        let row = await updateProfile(s.me.id, { name, birthday });
+        const dev = s.me.cargo === DEV;
+        if (!dev) { const e = await cargoError(s, body.cargo); if (e) return err(e); }
+        let row;
+        try { row = await updateProfile(s.me.id, { name, birthday, ...(dev ? {} : { cargo: body.cargo as string, cargo_period: cargoPeriod() }) }); }
+        catch (e) { if (isTaken(e)) return err(TAKEN); throw e; }
         // Una cuenta ya activa (p. ej. el admin inicial) se enlaza de una vez con su ficha en Socios.
-        if (row && row.status === "activo" && !row.member_id) {
+        if (row && row.status === "activo") {
           const memberId = await linkProfile(request, row);
-          if (memberId) row = await updateProfile(s.me.id, { member_id: memberId }) ?? row;
+          if (memberId && memberId !== row.member_id) row = await updateProfile(s.me.id, { member_id: memberId }) ?? row;
+        }
+        return ok({ user: row ? toMe(row) : s.me });
+      }
+      case "cargo": {
+        // Cada 1 de julio empieza un año rotario nuevo y cada quien vuelve a elegir su cargo.
+        const s = await getSession();
+        if (!s) return err("Tu sesión terminó", 401);
+        if (s.me.cargo === DEV) return ok({ user: s.me });
+        const e = await cargoError(s, body.cargo);
+        if (e) return err(e);
+        let row;
+        try { row = await updateProfile(s.me.id, { cargo: body.cargo as string, cargo_period: cargoPeriod() }); }
+        catch (x) { if (isTaken(x)) return err(TAKEN); throw x; }
+        if (row && row.status === "activo") {
+          const memberId = await linkProfile(request, row);
+          if (memberId && memberId !== row.member_id) row = await updateProfile(s.me.id, { member_id: memberId }) ?? row;
         }
         return ok({ user: row ? toMe(row) : s.me });
       }

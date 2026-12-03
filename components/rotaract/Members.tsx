@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
+import { PCard } from "@/components/rotaract/PCard";
 import { initials, norm, pretty, today, uid } from "@/lib/rotaract/dates";
 import { CARGOS, type ClubData, type Meeting, type Member } from "@/lib/rotaract/types";
 
@@ -12,6 +13,8 @@ const GROUPS: { id: Group; label: string; desc: string }[] = [
   { id: "aspirante", label: "Aspirantes", desc: "Personas en proceso de vinculación" },
   { id: "inactivo", label: "Inactivos", desc: "Ya no participan" },
 ];
+const rank = (c?: string) => { const i = CARGOS.indexOf(c ?? ""); return i < 0 ? 99 : i; };
+const TONES = ["var(--rx-c-reunion)", "var(--rx-c-cumple)", "var(--rx-c-evento)", "var(--rx-c-obra)", "#0891b2", "#059669"];
 export const groupOf = (m: Member): Group => m.retired ? "inactivo" : m.applicant ? "aspirante" : m.cargo ? "junta" : "socio";
 
 /** Ausencias seguidas hasta una fecha (2 = atención, 3 = necesita acompañamiento). */
@@ -74,14 +77,17 @@ export function Members({ data, canEdit, canSeePrivate, onChange, onToast, openI
       <div className="rx-search"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={canSeePrivate ? "Buscar por nombre, cédula o teléfono" : "Buscar por nombre"} /></div>
       <div className="rx-seg">{([["todos", "Todos"], ["junta", "Junta"], ["socio", "Socios"], ["aspirante", "Aspirantes"], ["inactivo", "Inactivos"]] as const).map(([k, l]) => <button type="button" key={k} className={group === k ? "on" : ""} onClick={() => setGroup(k)}>{l}</button>)}</div>
     </div>
-    {GROUPS.filter((g) => group === "todos" ? g.id !== "inactivo" : g.id === group).map((g) => { const people = list.filter((m) => groupOf(m) === g.id).sort((a, b) => g.id === "junta" ? CARGOS.indexOf(a.cargo ?? "") - CARGOS.indexOf(b.cargo ?? "") : a.name.localeCompare(b.name, "es")); return people.length ? <section key={g.id}>
+    {GROUPS.filter((g) => group === "todos" ? g.id !== "inactivo" : g.id === group).map((g) => { const people = list.filter((m) => groupOf(m) === g.id).sort((a, b) => g.id === "junta" ? rank(a.cargo) - rank(b.cargo) : a.name.localeCompare(b.name, "es")); return people.length ? <section key={g.id}>
       <h3 className="rx-grp-t">{g.label} <span>{people.length}</span></h3>
-      <div className="rx-card">{people.map((m) => { const lv = level(absenceRun(data.sessions, m.id)); return <button type="button" className="rx-row rx-person" key={m.id} onClick={() => setOpenId(m.id)}>
+      {g.id === "junta" ? <div className="rx-pgrid rx-pgrid-people">{people.map((m, i) => { const lv = level(absenceRun(data.sessions, m.id)); const [first, ...last] = m.name.split(" "); return <PCard key={m.id} onClick={() => setOpenId(m.id)} label={`${m.name}, ${m.cargo}`} tone={TONES[i % TONES.length]}
+        media={<span className="rx-face"><b>{initials(m.name)}</b>{lv !== "active" && <em className={lv}>{levelLabel[lv]}</em>}</span>}
+        title={first} meta={m.cargo} sub={last.join(" ") || undefined} />; })}</div>
+      : <div className="rx-card">{people.map((m) => { const lv = level(absenceRun(data.sessions, m.id)); return <button type="button" className="rx-row rx-person" key={m.id} onClick={() => setOpenId(m.id)}>
         <span className={`rx-av ${lv}`}>{initials(m.name)}</span>
         <span className="rx-grow">{m.name}<small>{[m.cargo, m.applicant ? "Aspirante" : null, m.birthday ? `Cumple ${pretty(m.birthday, true)}` : null].filter(Boolean).join(" · ") || `Desde ${pretty(m.joined, true)}`}</small></span>
         {g.id !== "inactivo" && lv !== "active" && <span className={`rx-badge ${lv === "danger" ? "bad" : "warn"}`}>{levelLabel[lv]}</span>}
         {m.applicant && <span className="rx-badge warn">{(m.applicantMeetings ?? []).filter(Boolean).length}/5 reuniones</span>}
-      </button>; })}</div>
+      </button>; })}</div>}
     </section> : null; })}
     {!list.length && <p className="rx-muted">No hay personas con ese filtro.</p>}
 
@@ -128,7 +134,7 @@ export function Members({ data, canEdit, canSeePrivate, onChange, onToast, openI
       <fieldset className="rx-fs"><legend><Icon name="idcard" />Membresía en el club</legend>
         <div className="rx-seg">{([["junta", "Junta"], ["socio", "Socio"], ["aspirante", "Aspirante"]] as const).map(([k, l]) => <button type="button" key={k} className={form.group === k ? "on" : ""} onClick={() => setForm({ ...form, group: k })}>{l}</button>)}</div>
         <div className="rx-form-2">
-          {form.group === "junta" && <label className="rx-field"><span>Cargo</span><select {...F("cargo")}><option value="">Elige el cargo</option>{CARGOS.map((c) => <option key={c}>{c}</option>)}</select>{err("cargo")}</label>}
+          {form.group === "junta" && <label className="rx-field"><span>Cargo</span><select {...F("cargo")}><option value="">Elige el cargo</option>{[...new Set([...CARGOS, form.cargo].filter(Boolean))].map((c) => <option key={c}>{c}</option>)}</select>{err("cargo")}</label>}
           <label className="rx-field"><span>Fecha de ingreso</span><input type="date" {...F("joined")} />{err("joined")}</label>
         </div>
       </fieldset>

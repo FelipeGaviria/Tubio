@@ -68,7 +68,8 @@ export function Shell(p: Props) {
 
   const bottomBtn = (id: Section) => { const s = SECTIONS.find((x) => x.id === id)!; return <button type="button" className={p.section === id ? "on" : ""} aria-current={p.section === id ? "page" : undefined} onClick={() => go(id)}><Icon name={s.icon} />{s.label}</button>; };
 
-  return <div className={`rx-app ${collapsed ? "collapsed" : ""}`}>
+  return <div className={`rx-app ${collapsed ? "collapsed" : ""}`} data-section={p.section}>
+    <div className="rx-ambient" aria-hidden="true"><i /><i /><i /></div>
     <aside className="rx-side" aria-label="Secciones">
       <button type="button" className="rx-side-logo" onClick={() => window.location.reload()} aria-label="Actualizar Rotaract">
         <Image src="/images/clubs/rotaract-nuevo-medellin.png" alt="Rotaract Nuevo Medellín" width={150} height={52} priority />
@@ -95,7 +96,7 @@ export function Shell(p: Props) {
         {tools}
       </header>
       <div className="rx-deskbar">{tools}</div>
-      <main className="rx-main" data-section={p.section}>{p.children}</main>
+      <main className="rx-main" data-section={p.section}><div className="rx-page" key={p.section}>{p.children}</div></main>
     </div>
 
     <nav className="rx-bottom" aria-label="Secciones">

@@ -19,3 +19,11 @@ create table if not exists public.rotaract_profiles (
 alter table public.rotaract_profiles enable row level security;
 
 -- Cada perfil pesa ~200 bytes: 20 personas no ocupan nada.
+
+-- v2 (2026-12-03): cargo de cada cuenta por año rotario (se puede volver a correr todo el archivo sin problema).
+alter table public.rotaract_profiles add column if not exists cargo text;
+alter table public.rotaract_profiles add column if not exists cargo_period text;
+-- Un cargo de junta = una sola persona por año rotario (Socio/a y Aspirante pueden repetirse).
+create unique index if not exists rotaract_profiles_cargo_unico
+  on public.rotaract_profiles (cargo, cargo_period)
+  where cargo is not null and cargo not in ('Socio/a', 'Aspirante', 'Desarrollador') and status <> 'inactivo';

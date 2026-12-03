@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { merge3 } from "@/lib/rotaract/merge";
-import { normalizeData, same, type ClubData, type Me, type Module } from "@/lib/rotaract/types";
+import { canEdit, normalizeData, same, type ClubData, type Me, type Module } from "@/lib/rotaract/types";
 import { uid } from "@/lib/rotaract/dates";
 
 const SYNC = "/api/club-sync/rotaract";
@@ -92,7 +92,7 @@ export function useClub() {
     const me = meRef.current;
     if (!me || me.status !== "activo") return false;
     if (me.isAdmin) return true;
-    return m !== "admin" && !!me.perms[m];
+    return m !== "admin" && canEdit(me, m);
   }, []);
 
   /* ---------- Guardado automático con fusión ---------- */

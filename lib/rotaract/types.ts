@@ -22,9 +22,27 @@ export const MODULES: { id: Module; label: string }[] = [
   { id: "reuniones", label: "Reuniones" }, { id: "actas", label: "Actas" }, { id: "tesoreria", label: "Tesorería" }, { id: "socios", label: "Socios" },
 ];
 export type Perms = Partial<Record<Module, boolean>>;
-export type Me = { id: string; email: string; name: string | null; birthday: string | null; status: "pendiente" | "activo" | "inactivo"; isAdmin: boolean; perms: Perms; memberId: string | null; mustChangePassword: boolean };
+export type Me = { id: string; email: string; name: string | null; birthday: string | null; status: "pendiente" | "activo" | "inactivo"; isAdmin: boolean; perms: Perms; memberId: string | null; mustChangePassword: boolean; cargo: string | null; cargoPeriod: string | null };
 
-export const CARGOS = ["Presidente/a", "Vicepresidente/a", "Secretario/a", "Tesorero/a", "Fiscal", "Macero/a", "Director/a de Servicio a la Comunidad", "Director/a de Imagen Pública", "Director/a de Desarrollo Profesional", "Director/a de Servicio Internacional", "Past presidente/a"];
+/** Cargos de la junta: uno por persona y por año rotario. */
+export const CARGOS = ["Presidente/a", "Vicepresidente/a", "Secretario/a", "Tesorero/a", "Macero/a", "ICO"];
+/** Lo que se puede elegir al crear la cuenta. Socio/a y Aspirante los pueden tener varias personas. */
+export const CARGOS_ELEGIBLES = [...CARGOS, "Socio/a", "Aspirante"];
+export const CARGOS_REPETIBLES = new Set(["Socio/a", "Aspirante"]);
+/** Cargo oculto: no se elige, no aparece en Socios y tiene acceso total. Solo la cuenta del desarrollador. */
+export const DEV = "Desarrollador";
+/** Qué edita cada cargo además de lo que el admin le dé en Roles. */
+export const CARGO_PERMS: Record<string, Module[]> = { "Tesorero/a": ["tesoreria"], "Secretario/a": ["actas", "reuniones"] };
+
+/** Año rotario de cargos: cambia cada 1 de julio (el primero, el 1 de julio de 2027). */
+export function cargoPeriod(d = new Date()) {
+  const y = d.getFullYear(), start = d.getMonth() >= 6 ? y : y - 1;
+  return `${start}-${start + 1}`;
+}
+/** ¿Le falta elegir cargo para este año rotario? (el desarrollador nunca) */
+export const needsCargo = (me: Pick<Me, "cargo" | "cargoPeriod">) => me.cargo !== DEV && (!me.cargo || me.cargoPeriod !== cargoPeriod());
+/** Permiso efectivo: admin, permiso dado en Roles o el que trae el cargo. */
+export const canEdit = (me: Pick<Me, "isAdmin" | "perms" | "cargo">, m: Module) => me.isAdmin || !!me.perms[m] || !!(me.cargo && CARGO_PERMS[me.cargo]?.includes(m));
 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = <T,>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];

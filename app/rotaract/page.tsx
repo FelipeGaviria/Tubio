@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces } from "next/font/google";
 import { RotaractApp } from "@/components/RotaractApp";
 import { site } from "@/content/site";
 
@@ -32,12 +33,15 @@ const jsonLd = {
   address: { "@type": "PostalAddress", addressLocality: "Medellín", addressCountry: "CO" },
 };
 
+// Serifa para los números y títulos grandes de las tarjetas (se empaqueta con el sitio, sin llamadas externas).
+const serif = Fraunces({ subsets: ["latin"], variable: "--font-rx-serif", display: "swap" });
+
 export default function RotaractPage() {
-  return <>
+  return <div className={serif.variable}>
     {/* Texto para buscadores y lectores de pantalla: la app en sí requiere cuenta. */}
     <h1 className="rx-sr">Rotaract Nuevo Medellín</h1>
     <p className="rx-sr">{description}</p>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     <RotaractApp />
-  </>;
+  </div>;
 }
