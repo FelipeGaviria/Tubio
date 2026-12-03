@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
 import { Portal } from "@/components/rotaract/ui";
+import { RotaryWheel } from "@/components/RotaryWheel";
 
 const TEXT = "Rotaract Nuevo Medellín: reuniones, eventos, actas y tesorería del club.";
 
@@ -20,7 +21,7 @@ export function ShareButton({ onToast }: { onToast: (m: string) => void }) {
   }, [open]);
 
   async function copy() {
-    try { await navigator.clipboard.writeText(url); onToast("Enlace del club copiado"); }
+    try { await navigator.clipboard.writeText(url); onToast("Enlace copiado"); }
     catch { onToast("No se pudo copiar. Mantén presionado el enlace para copiarlo."); return; }
     setOpen(false);
   }
@@ -29,18 +30,27 @@ export function ShareButton({ onToast }: { onToast: (m: string) => void }) {
   }
 
   return <>
-    <button type="button" className="rx-tool" onClick={() => setOpen(true)} aria-label="Compartir el club" title="Compartir"><Icon name="share" /></button>
+    <button type="button" className="rx-tool" onClick={() => setOpen(true)} aria-label="Compartir enlace" title="Compartir"><Icon name="share" /></button>
     {open && <Portal><div className="rx-sheet-bg" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
       <section className="rx-sheet rx-share" role="dialog" aria-modal="true" aria-labelledby="rx-share-t">
         <div className="rx-grab" />
-        <h2 id="rx-share-t">Compartir el club</h2>
-        <button type="button" className="rx-share-url" onClick={() => void copy()} title="Copiar enlace"><Icon name="link" /><span>{url.replace(/^https?:\/\//, "")}</span></button>
-        <div className="rx-share-grid">
-          <button type="button" onClick={() => void copy()}><span className="rx-share-ic"><Icon name="copy" /></span>Copiar enlace</button>
-          <a href={`https://wa.me/?text=${encodeURIComponent(`${TEXT}\n${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><span className="rx-share-ic wa"><Icon name="whatsapp" /></span>WhatsApp</a>
-          {native && <button type="button" onClick={() => void more()}><span className="rx-share-ic"><Icon name="more" /></span>Más opciones</button>}
+        <header className="rx-share-head">
+          <h2 id="rx-share-t">Compartir enlace</h2>
+          <button type="button" className="rx-share-x" onClick={() => setOpen(false)} aria-label="Cerrar"><Icon name="close" /></button>
+        </header>
+        <div className="rx-share-card">
+          <span className="rx-share-mark"><RotaryWheel decorative /></span>
+          <span className="rx-share-meta"><strong>Rotaract Nuevo Medellín</strong><small>Reuniones, actas, fechas y tesorería del club</small></span>
         </div>
-        <button type="button" className="rx-btn rx-btn-alt" onClick={() => setOpen(false)}>Cerrar</button>
+        <div className="rx-share-url">
+          <Icon name="link" /><span>{url.replace(/^https?:\/\/(www\.)?/, "")}</span>
+          <button type="button" onClick={() => void copy()}>Copiar</button>
+        </div>
+        <div className="rx-share-grid">
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${TEXT}\n${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><span className="rx-share-ic wa"><Icon name="whatsapp" /></span>WhatsApp</a>
+          <button type="button" onClick={() => void copy()}><span className="rx-share-ic"><Icon name="copy" /></span>Copiar</button>
+          {native && <button type="button" onClick={() => void more()}><span className="rx-share-ic"><Icon name="more" /></span>Más</button>}
+        </div>
       </section>
     </div></Portal>}
   </>;

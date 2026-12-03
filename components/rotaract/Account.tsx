@@ -66,3 +66,30 @@ export function EditUser({ me, action, onClose, onToast, onSaved }: { me: Me; ac
     <button className="rx-btn" disabled={busy || f.name.trim().length < 2 || !f.birthday}>{busy ? "Guardando…" : "Guardar cambios"}</button>
   </Modal>;
 }
+
+/** Ver mi perfil: los datos de la cuenta y de la ficha, sin entrar a editar. El lápiz abre «Editar usuario». */
+export function Profile({ me, onEdit, onClose }: { me: Me; onEdit: () => void; onClose: () => void }) {
+  const full = [me.name, me.lastName].filter(Boolean).join(" ") || me.email;
+  const shown = me.nickname || full;
+  const age = years(me.birthday);
+  const bday = me.birthday ? new Date(`${me.birthday}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "long" }) : null;
+  const ini = shown.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const rows: [string, string | null][] = [
+    ["Nombre completo", full],
+    ["Apodo", me.nickname],
+    ["Cumpleaños", bday ? `${bday}${age !== null ? ` · ${age} años` : ""}` : null],
+    ["Correo", me.email],
+    ["Celular", me.phone],
+    ["ID de Rotary", me.rotaryId],
+  ];
+  return <Modal title="Mi perfil" onClose={onClose} small>
+    <div className="rx-profile-hero">
+      <span className="rx-profile-av">{ini}</span>
+      <span className="rx-profile-id"><strong>{shown}</strong><small>{[me.cargo && me.cargo !== SIN_CARGO ? me.cargo : "Socio/a", me.isAdmin && me.cargo !== DEV ? "Admin" : null].filter(Boolean).join(" · ")}</small></span>
+      <button type="button" className="rx-profile-edit" onClick={onEdit} aria-label="Editar usuario" title="Editar usuario"><Icon name="edit" /></button>
+    </div>
+    <dl className="rx-profile-list">
+      {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v ? "" : "rx-faint"}>{v || "Sin llenar"}</dd></div>)}
+    </dl>
+  </Modal>;
+}

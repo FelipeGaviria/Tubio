@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { FooterInstallButton } from "@/components/FooterInstallButton";
 import { RotaryWheel } from "@/components/RotaryWheel";
-import { EditUser } from "@/components/rotaract/Account";
+import { EditUser, Profile } from "@/components/rotaract/Account";
 import { Icon, type IconName } from "@/components/rotaract/Icon";
 import { Bell } from "@/components/rotaract/Roles";
 import { ShareButton } from "@/components/rotaract/Share";
@@ -24,11 +24,13 @@ export const SECTIONS: Item[] = [
   { id: "varios", label: "Varios", hint: "Invocación, diapositivas y redes", icon: "apps", more: true },
   { id: "roles", label: "Roles", hint: "Cuentas y permisos", icon: "shield", admin: true, more: true },
 ];
+/** El botón de tema muestra el modo al que se pasa: día → noche → navidad → día. */
+const NEXT_MODE: Record<Props["mode"], { label: string; icon: IconName }> = { day: { label: "Modo noche", icon: "moon" }, night: { label: "Modo navideño", icon: "tree" }, xmas: { label: "Modo día", icon: "sun" } };
 const SYNC_LABEL: Record<SyncState, string> = { connecting: "Conectando…", saving: "Guardando…", saved: "Todo guardado", offline: "Sin conexión: se guardará al volver", error: "Reintentando guardar…" };
 
 type Props = {
   section: Section; onSelect: (s: Section) => void; me: Me; pending: number; sync: SyncState;
-  night: boolean; onTheme: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
+  mode: "day" | "night" | "xmas"; onTheme: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
   action: (b: Record<string, unknown>) => Promise<{ error?: string }>; children: React.ReactNode;
 };
 
@@ -99,13 +101,15 @@ export function Shell(p: Props) {
   const collapse = () => { const v = !collapsed; setCollapsed(v); try { localStorage.setItem("tubio-rotaract-nav", v ? "1" : "0"); } catch { /* nada */ } };
   const visible = SECTIONS.filter((s) => !s.admin || p.me.isAdmin);
   const go = (s: Section) => { if (s === "inicio") setTurns((t) => t + 1); p.onSelect(s); setDrawer(false); setMenu(false); };
-  const edit = () => { setEditOpen(true); setDrawer(false); setMenu(false); };
+  const edit = () => { setProfileOpen(false); setEditOpen(true); setDrawer(false); setMenu(false); };
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profile = () => { setProfileOpen(true); setDrawer(false); setMenu(false); };
 
   const tools = <div className="rx-tools">
     <span className={`rx-sync ${p.sync}`} role="status" title={SYNC_LABEL[p.sync]} aria-label={SYNC_LABEL[p.sync]}><i /></span>
     <ShareButton onToast={p.onToast} />
     <span className="rx-only-desk"><FooterInstallButton appName="Rotaract Nuevo Medellín" className="rx-tool" /></span>
-    <button type="button" className="rx-tool" onClick={p.onTheme} aria-label={p.night ? "Activar modo día" : "Activar modo noche"} title={p.night ? "Modo día" : "Modo noche"}><Icon name={p.night ? "sun" : "moon"} /></button>
+    <button type="button" className="rx-tool" onClick={p.onTheme} aria-label={`Activar ${NEXT_MODE[p.mode].label.toLowerCase()}`} title={NEXT_MODE[p.mode].label}><Icon name={NEXT_MODE[p.mode].icon} /></button>
     {p.me.isAdmin && <Bell count={p.pending} onChange={p.onRefreshMe} onToast={p.onToast} />}
   </div>;
 
@@ -127,7 +131,8 @@ export function Shell(p: Props) {
         <div className="rx-chip-wrap">
           <button type="button" className="rx-chip" onClick={() => setMenu(!menu)} aria-expanded={menu}>{meBlock}</button>
           {menu && <><div className="rx-pop-bg" onClick={() => setMenu(false)} /><div className="rx-pop rx-pop-up">
-            <button type="button" className="rx-menu-it" onClick={edit}><Icon name="user" />Editar usuario</button>
+            <button type="button" className="rx-menu-it" onClick={profile}><Icon name="user" />Mi perfil</button>
+            <button type="button" className="rx-menu-it" onClick={edit}><Icon name="pen" />Editar usuario</button>
             <button type="button" className="rx-menu-it" onClick={p.onLogout}><Icon name="logout" />Salir</button>
           </div></>}
         </div>
@@ -153,18 +158,17 @@ export function Shell(p: Props) {
     {/* Menú lateral: siempre montado para poder seguir el dedo; --p va de 0 (cerrado) a 1 (abierto). */}
     <div className="rx-drawer-bg" onClick={closeDrawer} aria-hidden="true" />
     <aside className={`rx-drawer ${drawer ? "open" : ""}`} aria-label="Menú" aria-hidden={!drawer} inert={!drawer}>
-      <button type="button" className="rx-drawer-me" onClick={edit}>{meBlock}<Icon name="edit" /></button>
+      <button type="button" className="rx-drawer-me" onClick={profile}>{meBlock}<Icon name="right" /></button>
       <nav>
         <p className="rx-side-t">Más del club</p>
         {visible.filter((s) => s.more).map(navBtn)}
-        <p className="rx-side-t">Secciones</p>
-        {visible.filter((s) => !s.more).map(navBtn)}
       </nav>
       <div className="rx-drawer-foot">
-        <button type="button" className="rx-menu-it" onClick={edit}><Icon name="user" />Editar usuario</button>
+        <button type="button" className="rx-menu-it" onClick={edit}><Icon name="pen" />Editar usuario</button>
         <button type="button" className="rx-menu-it" onClick={p.onLogout}><Icon name="logout" />Salir</button>
       </div>
     </aside>
+    {profileOpen && <Profile me={p.me} onEdit={edit} onClose={() => setProfileOpen(false)} />}
     {editOpen && <EditUser me={p.me} action={p.action} onClose={() => setEditOpen(false)} onToast={p.onToast} onSaved={p.onRefreshMe} />}
   </div>;
 }

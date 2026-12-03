@@ -20,12 +20,12 @@ const json = { "content-type": "application/json" };
 
 type Tokens = { a: string; r: string; e: number };
 type Row = { user_id: string; email: string; name: string | null; birthday: string | null; status: Me["status"]; is_admin: boolean; perms: Perms | null; member_id: string | null; must_change_password: boolean; created_at?: string; cargo?: string | null; cargo_period?: string | null;
-  last_name?: string | null; nickname?: string | null; phone?: string | null; rotary_id?: string | null; link_checked?: boolean | null };
+  last_name?: string | null; nickname?: string | null; phone?: string | null; rotary_id?: string | null; link_checked?: boolean | null; extra?: Record<string, string> | null };
 export type ProfileRow = Row;
 
 export const toMe = (r: Row): Me => ({ id: r.user_id, email: r.email, name: r.name, birthday: r.birthday, status: r.status, isAdmin: r.is_admin, perms: r.perms ?? {}, memberId: r.member_id, mustChangePassword: r.must_change_password, cargo: r.cargo ?? null, cargoPeriod: r.cargo_period ?? null,
   lastName: r.last_name ?? null, nickname: r.nickname ?? null, phone: r.phone ?? null, rotaryId: r.rotary_id ?? null,
-  linkChecked: r.link_checked !== false });
+  linkChecked: r.link_checked !== false, extra: r.extra && typeof r.extra === "object" ? r.extra : {} });
 
 /* ---------- Supabase Auth ---------- */
 async function auth(path: string, body: unknown, token?: string, method = "POST") {

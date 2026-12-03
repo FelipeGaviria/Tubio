@@ -31,7 +31,9 @@ export type Perms = Partial<Record<Module, boolean>>;
 export type Me = { id: string; email: string; name: string | null; birthday: string | null; status: "pendiente" | "activo" | "inactivo"; isAdmin: boolean; perms: Perms; memberId: string | null; mustChangePassword: boolean; cargo: string | null; cargoPeriod: string | null;
   lastName: string | null; nickname: string | null; phone: string | null; rotaryId: string | null;
   /** false = cuenta de antes de la lista de personas: aún debe confirmar cuál ficha es suya. */
-  linkChecked: boolean };
+  linkChecked: boolean;
+  /** Datos personales nuevos (clave → texto) sin tener que tocar la base de datos. */
+  extra: Record<string, string> };
 /** Nombre para saludar: apodo o primer nombre. */
 export const callName = (me: Pick<Me, "name" | "nickname">) => me.nickname?.trim() || (me.name ?? "").split(" ")[0];
 

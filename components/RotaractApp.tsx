@@ -39,16 +39,22 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   const { auth, data } = club;
   const [intro, setIntro] = useState(true);
   const [section, setSection] = useState<Section>("inicio");
-  const [night, setNight] = useState(false);
+  const [mode, setMode] = useState<"day" | "night" | "xmas">("day");
   const [meetingDate, setMeetingDate] = useState(lastSaturday);
   const [memberOpen, setMemberOpen] = useState<string | null>(null);
 
   useEffect(() => { const t = window.setTimeout(() => setIntro(false), 1600); return () => window.clearTimeout(t); }, []);
   useEffect(() => {
-    const t = window.setTimeout(() => { try { setNight(localStorage.getItem("tubio-rotaract-theme") === "night"); } catch { /* modo día */ } }, 0);
+    const t = window.setTimeout(() => { try { const v = localStorage.getItem("tubio-rotaract-theme"); if (v === "night" || v === "xmas") setMode(v); } catch { /* modo día */ } }, 0);
     return () => window.clearTimeout(t);
   }, []);
-  useEffect(() => { document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", night ? "#0f1218" : "#f6f7fc"); }, [night]);
+  // La franja de la hora y la batería del celular toma el mismo color del fondo (negro de noche, claro de día).
+  useEffect(() => {
+    const bg = mode === "night" ? "#0d0e12" : mode === "xmas" ? "#f8f3ea" : "#f5f4f7";
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => { m.setAttribute("content", bg); m.removeAttribute("media"); });
+    document.documentElement.style.backgroundColor = bg;
+    document.documentElement.style.colorScheme = mode === "night" ? "dark" : "light";
+  }, [mode]);
   useEffect(() => {
     const read = () => {
       const h = window.location.hash.slice(1);
@@ -66,7 +72,8 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
     document.querySelector(".rx-main")?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }, []);
-  const theme = () => { const v = !night; setNight(v); try { localStorage.setItem("tubio-rotaract-theme", v ? "night" : "day"); } catch { /* nada */ } };
+  // Día → noche → navidad → día.
+  const theme = () => { const v = mode === "day" ? "night" : mode === "night" ? "xmas" : "day"; setMode(v); try { localStorage.setItem("tubio-rotaract-theme", v); } catch { /* nada */ } };
   const logout = () => { void club.authAction({ action: "logout" }); };
   const openMember = (id: string) => { setMemberOpen(id); setSection("socios"); history.replaceState(null, "", "#socios"); };
   const openActa = (date: string) => { setMeetingDate(date); select("actas"); };
@@ -78,7 +85,7 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   else if (!me || me.status !== "activo" || !me.name || !me.birthday || !me.linkChecked || needsCargo(me) || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
   else if (data) {
     const s = section === "roles" && !me.isAdmin ? "inicio" : section;
-    body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} night={night} onTheme={theme} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
+    body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} mode={mode} onTheme={theme} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
       {s === "inicio" && <Home data={data} me={me} photos={photos} onGo={select} />}
       {s === "calendario" && <Calendar data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} onOpenActa={openActa} />}
       {s === "actas" && <Actas data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} date={meetingDate} setDate={setMeetingDate} onOpenMember={openMember} />}
@@ -89,7 +96,7 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
     </Shell>;
   }
 
-  return <div className="rx" data-club="rotaract" data-theme={night ? "night" : "day"}>
+  return <div className="rx" data-club="rotaract" data-theme={mode}>
     {body}
     {intro && <div className="rx-intro"><RotaractSplash /></div>}
     {club.toast && <div className="rx-toast" role="status">{club.toast}</div>}

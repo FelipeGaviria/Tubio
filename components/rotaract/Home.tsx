@@ -4,11 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import { InteractiveRotaryWheel } from "@/components/InteractiveRotaryWheel";
 import { Icon } from "@/components/rotaract/Icon";
 import { itemsBetween, TYPES } from "@/components/rotaract/agenda";
-import { at, daysUntil, fmt, timeLabel, today } from "@/lib/rotaract/dates";
+import { at, daysUntil, fmt, today } from "@/lib/rotaract/dates";
 import { FRASES } from "@/lib/rotaract/frases";
 import { callName, type ClubData, type Me } from "@/lib/rotaract/types";
 
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; }
+/** Saludos del inicio: cambian cada tanto, al azar. {n} = el nombre o apodo. */
+const SALUDOS = ["{t}, {n}", "Qué más, {n}", "¿Quiubo, {n}?", "Hola, {n}", "{n} ha entrado al chat", "Ey, {n}, qué bueno verte", "Llegó quien era: {n}", "Salve, {n}", "Hola, humano llamado {n}", "{n}, la rueda te extrañaba"];
+function Greeting({ names }: { names: string[] }) {
+  const [i, setI] = useState(0);
+  const [k, setK] = useState(0); // a veces el apodo, a veces el nombre
+  useEffect(() => {
+    const roll = () => setK(Math.floor(Math.random() * 2));
+    const t0 = window.setTimeout(() => { setI(Math.floor(Math.random() * SALUDOS.length)); roll(); }, 0);
+    const t = window.setInterval(() => { setI((x) => (x + 1 + Math.floor(Math.random() * (SALUDOS.length - 1))) % SALUDOS.length); roll(); }, 30000);
+    return () => { window.clearTimeout(t0); window.clearInterval(t); };
+  }, []);
+  const name = names[k % Math.max(names.length, 1)];
+  if (!name) return <h1>{greeting()}</h1>;
+  const [a, b] = SALUDOS[i].replace("{t}", greeting()).split("{n}");
+  return <h1 key={i} className="rx-hi-swap">{a}<b>{name}</b>{b}</h1>;
+}
 const when = (date: string) => { const n = daysUntil(date); return n === 0 ? "Hoy" : n === 1 ? "Mañana" : `En ${n} días`; };
 
 /**
@@ -23,7 +39,8 @@ function Spiral({ photos, center }: { photos: string[]; center: React.RefObject<
     const place = () => {
       const w = center.current, sp = ref.current; if (!w || !sp) return;
       const r = w.getBoundingClientRect(), box = sp.getBoundingClientRect();
-      sp.style.setProperty("--cx", `${Math.round(r.left + r.width / 2 - box.left)}px`);
+      const shift = window.innerWidth > 900 ? Math.round(window.innerWidth * 0.04) : 0; // en PC, un poco a la izquierda
+      sp.style.setProperty("--cx", `${Math.round(r.left + r.width / 2 - box.left - shift)}px`);
       sp.style.setProperty("--cy", `${Math.round(r.top + r.height / 2 + window.scrollY - box.top)}px`);
     };
     place();
@@ -63,7 +80,6 @@ function Phrase() {
 
 export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photos: string[]; onGo: (s: "calendario") => void }) {
   const upcoming = itemsBetween(data, today(), 30);
-  const first = upcoming[0];
   const name = callName(me);
   const wheel = useRef<HTMLDivElement>(null);
 
@@ -71,7 +87,7 @@ export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photo
     <Spiral photos={photos} center={wheel} />
     <header className="rx-home-hi">
       <span className="rx-eyebrow">{fmt(today(), { weekday: "long", day: "numeric", month: "long" })}</span>
-      <h1>{greeting()}{name ? <>, <b>{name}</b></> : ""}</h1>
+      <Greeting names={[...new Set([name, (me.name ?? "").trim().split(" ")[0]].filter(Boolean))]} />
     </header>
 
     <div className="rx-home-wheel" ref={wheel}><InteractiveRotaryWheel /></div>
@@ -79,15 +95,9 @@ export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photo
 
     <section className="rx-card rx-next" aria-label="Próximas fechas">
       <header><h3>Próximas fechas</h3><button type="button" className="rx-link-btn" onClick={() => onGo("calendario")}>Calendario<Icon name="right" /></button></header>
-      {first ? <>
-        <button type="button" className="rx-next-first" style={{ "--c": TYPES[first.type].color } as React.CSSProperties} onClick={() => onGo("calendario")}>
-          <span className="rx-next-day"><b>{at(first.date).getDate()}</b><small>{fmt(first.date, { month: "short" }).replace(".", "")}</small></span>
-          <span className="rx-grow"><em>{when(first.date)} · {TYPES[first.type].label}</em><strong>{first.title}</strong><small>{[timeLabel(first.time), first.place].filter(Boolean).join(" · ")}</small></span>
-        </button>
-        {upcoming.slice(1, 4).map((x) => <button type="button" key={x.key} className="rx-next-row" style={{ "--c": TYPES[x.type].color } as React.CSSProperties} onClick={() => onGo("calendario")}>
-          <i className="rx-dot" /><span className="rx-grow">{x.title}</span><small>{when(x.date)}</small>
-        </button>)}
-      </> : <p className="rx-muted">Nada en el próximo mes. Agrega una fecha en el calendario.</p>}
+      {upcoming.length ? upcoming.slice(0, 3).map((x) => <button type="button" key={x.key} className="rx-next-row" style={{ "--c": TYPES[x.type].color } as React.CSSProperties} onClick={() => onGo("calendario")}>
+        <span className="rx-next-date">{at(x.date).getDate()} {fmt(x.date, { month: "short" }).replace(".", "")}</span><span className="rx-grow">{x.title}</span>{daysUntil(x.date) < 2 && <small>{when(x.date)}</small>}
+      </button>) : <p className="rx-muted">Nada en el próximo mes.</p>}
     </section>
   </div>;
 }

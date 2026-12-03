@@ -149,8 +149,17 @@ export async function POST(request: Request) {
         const dev = s.me.cargo === DEV;
         const cargo = typeof body.cargo === "string" && body.cargo !== s.me.cargo && !dev ? body.cargo : null;
         if (cargo) { const e = await cargoError(s, cargo); if (e) return err(e); }
+        // Campos extra (futuros datos personales): solo textos cortos, se suman a los que ya había.
+        let extra: Record<string, string> | undefined;
+        if (body.extra && typeof body.extra === "object" && !Array.isArray(body.extra)) {
+          extra = { ...s.me.extra };
+          for (const [k, v] of Object.entries(body.extra as Record<string, unknown>).slice(0, 20)) {
+            if (!/^[a-z][a-zA-Z0-9]{0,30}$/.test(k)) continue;
+            const t = txt(v, 200); if (t) extra[k] = t; else delete extra[k];
+          }
+        }
         let row;
-        try { row = await updateProfile(s.me.id, { ...p.fields, ...(cargo ? { cargo, cargo_period: cargoPeriod() } : {}) }); }
+        try { row = await updateProfile(s.me.id, { ...p.fields, ...(extra ? { extra } : {}), ...(cargo ? { cargo, cargo_period: cargoPeriod() } : {}) }); }
         catch (e) { if (isTaken(e)) return err(TAKEN); throw e; }
         row = await sync(request, row, true);
         return ok({ user: row ? toMe(row) : s.me });

@@ -40,3 +40,7 @@ drop index if exists public.rotaract_profiles_cargo_unico;
 create unique index rotaract_profiles_cargo_unico
   on public.rotaract_profiles (cargo, cargo_period)
   where cargo is not null and cargo not in ('Sin cargo', 'Socio/a', 'Aspirante', 'Desarrollador') and status <> 'inactivo';
+
+-- v3.1: «extra» flexible para datos personales nuevos (talla, contacto de emergencia…) sin volver a correr SQL.
+alter table public.rotaract_profiles add column if not exists extra jsonb not null default '{}'::jsonb;
+notify pgrst, 'reload schema';
