@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
+import { Portal } from "@/components/rotaract/ui";
 
 const TEXT = "Rotaract Nuevo Medellín: reuniones, eventos, actas y tesorería del club.";
 
@@ -29,7 +30,7 @@ export function ShareButton({ onToast }: { onToast: (m: string) => void }) {
 
   return <>
     <button type="button" className="rx-tool" onClick={() => setOpen(true)} aria-label="Compartir el club" title="Compartir"><Icon name="share" /></button>
-    {open && <div className="rx-sheet-bg" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+    {open && <Portal><div className="rx-sheet-bg" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
       <section className="rx-sheet rx-share" role="dialog" aria-modal="true" aria-labelledby="rx-share-t">
         <div className="rx-grab" />
         <h2 id="rx-share-t">Compartir el club</h2>
@@ -41,6 +42,6 @@ export function ShareButton({ onToast }: { onToast: (m: string) => void }) {
         </div>
         <button type="button" className="rx-btn rx-btn-alt" onClick={() => setOpen(false)}>Cerrar</button>
       </section>
-    </div>}
+    </div></Portal>}
   </>;
 }

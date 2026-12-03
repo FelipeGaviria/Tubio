@@ -6,7 +6,10 @@ export type Member = {
   id: string; name: string; joined: string; retired?: string;
   applicant?: boolean; applicantMeetings?: boolean[]; applicantWorks?: boolean[];
   cargo?: string; cc?: string; phone?: string; email?: string; birthday?: string;
+  nickname?: string; rotaryId?: string;
 };
+/** Cómo se muestra a una persona: su apodo si lo tiene. */
+export const alias = (m: { name: string; nickname?: string }) => m.nickname?.trim() || m.name;
 export type Meeting = { date: string; held: boolean; marks: Record<string, Mark>; minutes?: Minutes; reason?: string };
 export type EventType = "reunion" | "evento" | "obra";
 export type ClubEvent = { id: string; title: string; date: string; time: string; place: string; note: string; type?: EventType };
@@ -14,7 +17,10 @@ export type TreasuryPlan = "monthly" | "semester" | "annual";
 export type TreasuryPayment = { id: string; memberId: string; plan: TreasuryPlan; period: string; amount: number; paidAt: string };
 export type Movement = { id: string; date: string; kind: "in" | "out"; amount: number; concept: string };
 export type TreasurySettings = { opening?: { amount: number; date: string }; goals?: Record<string, number> };
-export type TreasuryData = { plans: Record<string, TreasuryPlan>; payments: TreasuryPayment[]; movements: Movement[]; settings: TreasurySettings };
+/** Ventas activas: productos con inventario y cada venta registrada (suma a la caja). */
+export type Product = { id: string; name: string; price: number; stock: number; archived?: boolean };
+export type Sale = { id: string; productId: string; qty: number; amount: number; date: string };
+export type TreasuryData = { plans: Record<string, TreasuryPlan>; payments: TreasuryPayment[]; movements: Movement[]; settings: TreasurySettings; products: Product[]; sales: Sale[] };
 export type ClubData = { members: Member[]; sessions: Meeting[]; events: ClubEvent[]; treasury: TreasuryData };
 
 export type Module = "reuniones" | "actas" | "tesoreria" | "socios";
@@ -22,13 +28,19 @@ export const MODULES: { id: Module; label: string }[] = [
   { id: "reuniones", label: "Reuniones" }, { id: "actas", label: "Actas" }, { id: "tesoreria", label: "Tesorería" }, { id: "socios", label: "Socios" },
 ];
 export type Perms = Partial<Record<Module, boolean>>;
-export type Me = { id: string; email: string; name: string | null; birthday: string | null; status: "pendiente" | "activo" | "inactivo"; isAdmin: boolean; perms: Perms; memberId: string | null; mustChangePassword: boolean; cargo: string | null; cargoPeriod: string | null };
+export type Me = { id: string; email: string; name: string | null; birthday: string | null; status: "pendiente" | "activo" | "inactivo"; isAdmin: boolean; perms: Perms; memberId: string | null; mustChangePassword: boolean; cargo: string | null; cargoPeriod: string | null;
+  lastName: string | null; nickname: string | null; phone: string | null; rotaryId: string | null;
+  /** false = cuenta de antes de la lista de personas: aún debe confirmar cuál ficha es suya. */
+  linkChecked: boolean };
+/** Nombre para saludar: apodo o primer nombre. */
+export const callName = (me: Pick<Me, "name" | "nickname">) => me.nickname?.trim() || (me.name ?? "").split(" ")[0];
 
 /** Cargos de la junta: uno por persona y por año rotario. */
 export const CARGOS = ["Presidente/a", "Vicepresidente/a", "Secretario/a", "Tesorero/a", "Macero/a", "ICO"];
 /** Lo que se puede elegir al crear la cuenta. Socio/a y Aspirante los pueden tener varias personas. */
-export const CARGOS_ELEGIBLES = [...CARGOS, "Socio/a", "Aspirante"];
-export const CARGOS_REPETIBLES = new Set(["Socio/a", "Aspirante"]);
+export const SIN_CARGO = "Sin cargo";
+export const CARGOS_ELEGIBLES = [SIN_CARGO, ...CARGOS, "Socio/a", "Aspirante"];
+export const CARGOS_REPETIBLES = new Set([SIN_CARGO, "Socio/a", "Aspirante"]);
 /** Cargo oculto: no se elige, no aparece en Socios y tiene acceso total. Solo la cuenta del desarrollador. */
 export const DEV = "Desarrollador";
 /** Qué edita cada cargo además de lo que el admin le dé en Roles. */
@@ -47,7 +59,7 @@ export const canEdit = (me: Pick<Me, "isAdmin" | "perms" | "cargo">, m: Module) 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = <T,>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];
 
-export function emptyTreasury(): TreasuryData { return { plans: {}, payments: [], movements: [], settings: {} }; }
+export function emptyTreasury(): TreasuryData { return { plans: {}, payments: [], movements: [], settings: {}, products: [], sales: [] }; }
 export function normalizeTreasury(v: unknown): TreasuryData {
   const t = obj(v) ? v : {};
   const s = obj(t.settings) ? t.settings : {};
@@ -57,6 +69,8 @@ export function normalizeTreasury(v: unknown): TreasuryData {
     payments: arr<TreasuryPayment>(t.payments),
     movements: arr<Movement>(t.movements),
     settings: { ...(opening ? { opening } : {}), ...(obj(s.goals) ? { goals: s.goals as Record<string, number> } : {}) },
+    products: arr<Product>(t.products).filter((p) => p && typeof p.id === "string"),
+    sales: arr<Sale>(t.sales).filter((x) => x && typeof x.id === "string"),
   };
 }
 export function normalizeData(v: unknown): ClubData {

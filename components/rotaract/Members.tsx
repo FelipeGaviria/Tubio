@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
 import { PCard } from "@/components/rotaract/PCard";
 import { initials, norm, pretty, today, uid } from "@/lib/rotaract/dates";
-import { CARGOS, type ClubData, type Meeting, type Member } from "@/lib/rotaract/types";
+import { alias, CARGOS, type ClubData, type Meeting, type Member } from "@/lib/rotaract/types";
 
 type Group = "junta" | "socio" | "aspirante" | "inactivo";
 const GROUPS: { id: Group; label: string; desc: string }[] = [
@@ -79,12 +79,12 @@ export function Members({ data, canEdit, canSeePrivate, onChange, onToast, openI
     </div>
     {GROUPS.filter((g) => group === "todos" ? g.id !== "inactivo" : g.id === group).map((g) => { const people = list.filter((m) => groupOf(m) === g.id).sort((a, b) => g.id === "junta" ? rank(a.cargo) - rank(b.cargo) : a.name.localeCompare(b.name, "es")); return people.length ? <section key={g.id}>
       <h3 className="rx-grp-t">{g.label} <span>{people.length}</span></h3>
-      {g.id === "junta" ? <div className="rx-pgrid rx-pgrid-people">{people.map((m, i) => { const lv = level(absenceRun(data.sessions, m.id)); const [first, ...last] = m.name.split(" "); return <PCard key={m.id} onClick={() => setOpenId(m.id)} label={`${m.name}, ${m.cargo}`} tone={TONES[i % TONES.length]}
+      {g.id === "junta" ? <div className="rx-pgrid rx-pgrid-people">{people.map((m, i) => { const lv = level(absenceRun(data.sessions, m.id)); const [first, ...last] = m.name.split(" "); const nick = m.nickname?.trim(); return <PCard key={m.id} onClick={() => setOpenId(m.id)} label={`${m.name}, ${m.cargo}`} tone={TONES[i % TONES.length]}
         media={<span className="rx-face"><b>{initials(m.name)}</b>{lv !== "active" && <em className={lv}>{levelLabel[lv]}</em>}</span>}
-        title={first} meta={m.cargo} sub={last.join(" ") || undefined} />; })}</div>
+        title={nick || first} meta={m.cargo} sub={nick ? m.name : last.join(" ") || undefined} />; })}</div>
       : <div className="rx-card">{people.map((m) => { const lv = level(absenceRun(data.sessions, m.id)); return <button type="button" className="rx-row rx-person" key={m.id} onClick={() => setOpenId(m.id)}>
         <span className={`rx-av ${lv}`}>{initials(m.name)}</span>
-        <span className="rx-grow">{m.name}<small>{[m.cargo, m.applicant ? "Aspirante" : null, m.birthday ? `Cumple ${pretty(m.birthday, true)}` : null].filter(Boolean).join(" · ") || `Desde ${pretty(m.joined, true)}`}</small></span>
+        <span className="rx-grow">{alias(m)}<small>{[m.nickname ? m.name : null, m.cargo, m.applicant ? "Aspirante" : null, m.birthday ? `Cumple ${pretty(m.birthday, true)}` : null].filter(Boolean).join(" · ") || `Desde ${pretty(m.joined, true)}`}</small></span>
         {g.id !== "inactivo" && lv !== "active" && <span className={`rx-badge ${lv === "danger" ? "bad" : "warn"}`}>{levelLabel[lv]}</span>}
         {m.applicant && <span className="rx-badge warn">{(m.applicantMeetings ?? []).filter(Boolean).length}/5 reuniones</span>}
       </button>; })}</div>}
@@ -93,12 +93,13 @@ export function Members({ data, canEdit, canSeePrivate, onChange, onToast, openI
 
     {profile && <div className="rx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && setOpenId(null)}><section className="rx-modal" role="dialog" aria-modal="true" aria-labelledby="rx-prof-t">
       <header><strong id="rx-prof-t">{profile.applicant ? "Aspirante" : profile.cargo || "Socio"}</strong><button type="button" className="rx-tool" onClick={() => setOpenId(null)} aria-label="Cerrar"><Icon name="close" /></button></header>
-      <div className="rx-prof-head"><span className={`rx-av big ${level(absenceRun(data.sessions, profile.id))}`}>{initials(profile.name)}</span><div><h2>{profile.name}</h2><p className="rx-muted">Desde {pretty(profile.joined)}{profile.retired ? ` · Inactivo desde ${pretty(profile.retired, true)}` : ""}</p></div></div>
+      <div className="rx-prof-head"><span className={`rx-av big ${level(absenceRun(data.sessions, profile.id))}`}>{initials(profile.name)}</span><div><h2>{alias(profile)}</h2><p className="rx-muted">{profile.nickname ? `${profile.name} · ` : ""}Desde {pretty(profile.joined)}{profile.retired ? ` · Inactivo desde ${pretty(profile.retired, true)}` : ""}</p></div></div>
       <div className="rx-prof-data">
         {profile.birthday && <span><Icon name="cake" />{pretty(profile.birthday, true)}</span>}
         {canSeePrivate && profile.phone && <a href={`tel:${profile.phone}`}><Icon name="whatsapp" />{profile.phone}</a>}
         {canSeePrivate && profile.email && <a href={`mailto:${profile.email}`}><Icon name="link" />{profile.email}</a>}
         {canSeePrivate && profile.cc && <span><Icon name="idcard" />C.C. {profile.cc}</span>}
+        {profile.rotaryId && <span><Icon name="shield" />ID Rotary {profile.rotaryId}</span>}
       </div>
       {profile.applicant && <section className="rx-route"><h3>Ruta del aspirante</h3>
         {([["Reuniones", "applicantMeetings", 5], ["Obras", "applicantWorks", 3]] as const).map(([label, field, total]) => <fieldset key={field}><legend>{label}</legend><div>

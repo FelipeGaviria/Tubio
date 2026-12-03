@@ -1,6 +1,6 @@
 import {
-  changeOwnPassword, clearTokens, configured, countPending, createProfile, getProfile, getSession, isTaken, linkProfile, readBody,
-  signIn, signOut, signUp, takenCargos, toMe, updateProfile, validEmail, validPassword, writeTokens, type Session,
+  changeOwnPassword, clearTokens, configured, countPending, createProfile, getProfile, getSession, isTaken, linkProfile, listProfiles, readBody,
+  readClub, relink, signIn, signOut, signUp, takenCargos, toMe, unclaimed, updateProfile, validEmail, validPassword, writeTokens, type ProfileRow, type Session,
 } from "@/lib/rotaract/server";
 import { cargoPeriod, CARGOS_ELEGIBLES, CARGOS_REPETIBLES, DEV } from "@/lib/rotaract/types";
 
@@ -11,6 +11,28 @@ async function cargoError(s: Session, cargo: unknown) {
   return null;
 }
 const TAKEN = "Alguien acaba de tomar ese cargo. Elige otro.";
+
+/** Texto limpio y corto. */
+const txt = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+const validBirthday = (b: string) => /^\d{4}-\d{2}-\d{2}$/.test(b) && b <= new Date().toISOString().slice(0, 10) && b >= "1920-01-01";
+/** Datos personales que llegan del formulario (perfil o editar usuario). Devuelve el error o los campos. */
+function personal(body: Record<string, unknown>, fallbackBirthday?: string) {
+  const name = txt(body.name, 60), lastName = txt(body.lastName, 60), nickname = txt(body.nickname, 30);
+  const birthday = String(body.birthday || fallbackBirthday || "");
+  const phone = String(body.phone ?? "").replace(/\D/g, "").slice(0, 15);
+  const rotaryId = txt(body.rotaryId, 30);
+  if (name.length < 2) return { error: "Escribe tu nombre" };
+  if (!validBirthday(birthday)) return { error: "Elige una fecha de cumpleaños válida" };
+  if (phone && phone.length < 7) return { error: "Revisa el teléfono" };
+  if (rotaryId && !/^[\w-]+$/.test(rotaryId)) return { error: "El ID de Rotary solo lleva letras y números" };
+  return { fields: { name, last_name: lastName || null, nickname: nickname || null, birthday, ...("phone" in body ? { phone: phone || null } : {}), ...("rotaryId" in body ? { rotary_id: rotaryId || null } : {}) } satisfies Partial<ProfileRow> };
+}
+/** Enlaza con Socios si la cuenta ya está activa. */
+async function sync(request: Request, row: ProfileRow | null, edit = false) {
+  if (!row || row.status !== "activo") return row;
+  const memberId = await linkProfile(request, row, edit);
+  return memberId && memberId !== row.member_id ? await updateProfile(row.user_id, { member_id: memberId }) ?? row : row;
+}
 
 // Freno propio contra intentos repetidos (además del de Supabase): 10 fallos por IP cada 15 min.
 const fails = new Map<string, { n: number; until: number }>();
@@ -27,7 +49,15 @@ export async function GET(request: Request) {
     const s = await getSession();
     if (!s) return ok({ configured: true, user: null });
     // Cargos ya tomados este año (solo los nombres de los cargos, sin datos de nadie).
-    if (new URL(request.url).searchParams.has("cargos")) return ok({ period: cargoPeriod(), taken: await takenCargos(s.me.id) });
+    const q = new URL(request.url).searchParams;
+    if (q.has("cargos")) return ok({ period: cargoPeriod(), taken: await takenCargos(s.me.id) });
+    // «¿Ya estabas en la lista?»: solo nombres de fichas sin cuenta, y solo para quien aún no está enlazado.
+    if (q.has("people")) {
+      if (s.me.linkChecked && s.me.name && s.me.birthday) return ok({ people: [] });
+      const club = await readClub(request);
+      const list = club ? unclaimed(club.data, await listProfiles(), s.me.id) : [];
+      return ok({ people: list.map((m) => ({ id: m.id, name: m.name, hasBirthday: !!m.birthday, mine: m.id === s.me.memberId })) });
+    }
     return ok({ configured: true, user: s.me, pendingCount: s.me.isAdmin && s.me.status === "activo" ? await countPending() : 0 });
   } catch { return err("No fue posible consultar tu cuenta", 503); }
 }
@@ -71,20 +101,58 @@ export async function POST(request: Request) {
       case "profile": {
         const s = await getSession();
         if (!s) return err("Tu sesión terminó", 401);
-        const name = String(body.name ?? "").trim().replace(/\s+/g, " ");
-        const birthday = String(body.birthday ?? "");
-        if (name.length < 2 || name.length > 80) return err("Escribe tu nombre");
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || birthday > new Date().toISOString().slice(0, 10) || birthday < "1920-01-01") return err("Elige una fecha de cumpleaños válida");
+        // ¿Es una de las personas que ya estaban en Socios? Se enlaza con esa ficha (y se ahorra datos).
+        const claim = typeof body.memberId === "string" && body.memberId ? body.memberId : null;
+        let fallback: string | undefined;
+        if (claim) {
+          const club = await readClub(request);
+          const m = club && unclaimed(club.data, await listProfiles(), s.me.id).find((x) => x.id === claim);
+          if (!m) return err("Esa persona ya tiene cuenta o no está en la lista. Elige otra o sigue como nueva.");
+          fallback = m.birthday;
+        }
+        const p = personal(body, fallback);
+        if (p.error) return err(p.error);
         const dev = s.me.cargo === DEV;
         if (!dev) { const e = await cargoError(s, body.cargo); if (e) return err(e); }
         let row;
-        try { row = await updateProfile(s.me.id, { name, birthday, ...(dev ? {} : { cargo: body.cargo as string, cargo_period: cargoPeriod() }) }); }
+        try { row = await updateProfile(s.me.id, { ...p.fields, link_checked: true, ...(dev ? {} : { cargo: body.cargo as string, cargo_period: cargoPeriod() }), ...(claim ? { member_id: claim } : {}) }); }
         catch (e) { if (isTaken(e)) return err(TAKEN); throw e; }
-        // Una cuenta ya activa (p. ej. el admin inicial) se enlaza de una vez con su ficha en Socios.
-        if (row && row.status === "activo") {
-          const memberId = await linkProfile(request, row);
-          if (memberId && memberId !== row.member_id) row = await updateProfile(s.me.id, { member_id: memberId }) ?? row;
+        row = await sync(request, row);
+        return ok({ user: row ? toMe(row) : s.me });
+      }
+      case "link": {
+        // «¿Cuál de estas personas eres?» para cuentas de antes: elige su ficha (o ninguna) y ajusta nombre y apodo.
+        const s = await getSession();
+        if (!s) return err("Tu sesión terminó", 401);
+        const name = txt(body.name, 60), lastName = txt(body.lastName, 60), nickname = txt(body.nickname, 30);
+        if (name.length < 2) return err("Escribe tu nombre");
+        const claim = typeof body.memberId === "string" && body.memberId ? body.memberId : null;
+        if (claim && claim !== s.me.memberId) {
+          const club = await readClub(request);
+          if (!club || !unclaimed(club.data, await listProfiles(), s.me.id).some((m) => m.id === claim)) return err("Esa persona ya tiene cuenta. Elige otra o sigue sin ficha.");
         }
+        let row: ProfileRow | null = await updateProfile(s.me.id, { name, last_name: lastName || null, nickname: nickname || null, link_checked: true });
+        if (row && claim) {
+          if (row.status === "activo") {
+            if (!await relink(request, row, claim)) return err("No fue posible unirte con esa ficha. Inténtalo de nuevo.", 503);
+          }
+          row = await updateProfile(s.me.id, { member_id: claim }) ?? row;
+        } else row = await sync(request, row, true);
+        return ok({ user: row ? toMe(row) : s.me });
+      }
+      case "edit": {
+        // Editar usuario: nombre, apellido, apodo, cumpleaños, teléfono, ID de Rotary y cargo.
+        const s = await getSession();
+        if (!s) return err("Tu sesión terminó", 401);
+        const p = personal(body);
+        if (p.error) return err(p.error);
+        const dev = s.me.cargo === DEV;
+        const cargo = typeof body.cargo === "string" && body.cargo !== s.me.cargo && !dev ? body.cargo : null;
+        if (cargo) { const e = await cargoError(s, cargo); if (e) return err(e); }
+        let row;
+        try { row = await updateProfile(s.me.id, { ...p.fields, ...(cargo ? { cargo, cargo_period: cargoPeriod() } : {}) }); }
+        catch (e) { if (isTaken(e)) return err(TAKEN); throw e; }
+        row = await sync(request, row, true);
         return ok({ user: row ? toMe(row) : s.me });
       }
       case "cargo": {
@@ -97,10 +165,7 @@ export async function POST(request: Request) {
         let row;
         try { row = await updateProfile(s.me.id, { cargo: body.cargo as string, cargo_period: cargoPeriod() }); }
         catch (x) { if (isTaken(x)) return err(TAKEN); throw x; }
-        if (row && row.status === "activo") {
-          const memberId = await linkProfile(request, row);
-          if (memberId && memberId !== row.member_id) row = await updateProfile(s.me.id, { member_id: memberId }) ?? row;
-        }
+        row = await sync(request, row, true);
         return ok({ user: row ? toMe(row) : s.me });
       }
       case "password": {

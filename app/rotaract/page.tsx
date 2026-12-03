@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces } from "next/font/google";
+import fs from "node:fs";
+import path from "node:path";
+import { Exo_2, Playfair_Display, Work_Sans } from "next/font/google";
 import { RotaractApp } from "@/components/RotaractApp";
 import { site } from "@/content/site";
 
@@ -33,15 +35,25 @@ const jsonLd = {
   address: { "@type": "PostalAddress", addressLocality: "Medellín", addressCountry: "CO" },
 };
 
-// Serifa para los números y títulos grandes de las tarjetas (se empaqueta con el sitio, sin llamadas externas).
-const serif = Fraunces({ subsets: ["latin"], variable: "--font-rx-serif", display: "swap" });
+// Tipografías (se empaquetan con el sitio, sin llamadas externas): Exo 2 para títulos y cifras,
+// Work Sans para leer, Playfair Display itálica solo para las frases del inicio.
+const display = Exo_2({ subsets: ["latin"], variable: "--font-rx-display", display: "swap", weight: ["400", "500", "600", "700", "800"] });
+const body = Work_Sans({ subsets: ["latin"], variable: "--font-rx-body", display: "swap", weight: ["400", "500", "600"] });
+const quote = Playfair_Display({ subsets: ["latin"], variable: "--font-rx-quote", display: "swap", style: "italic", weight: "400" });
+
+/** Fotos de la espiral del inicio: todo lo que haya en public/images/clubs/rotaract-espiral (se lee al compilar). */
+function spiralPhotos() {
+  const dir = path.join(process.cwd(), "public/images/clubs/rotaract-espiral");
+  try { return fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp|avif)$/i.test(f)).sort().map((f) => `/images/clubs/rotaract-espiral/${f}`); }
+  catch { return []; }
+}
 
 export default function RotaractPage() {
-  return <div className={serif.variable}>
+  return <div className={`${display.variable} ${body.variable} ${quote.variable}`}>
     {/* Texto para buscadores y lectores de pantalla: la app en sí requiere cuenta. */}
     <h1 className="rx-sr">Rotaract Nuevo Medellín</h1>
     <p className="rx-sr">{description}</p>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-    <RotaractApp />
+    <RotaractApp photos={spiralPhotos()} />
   </div>;
 }

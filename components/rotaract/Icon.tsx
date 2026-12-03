@@ -36,6 +36,11 @@ const PATHS = {
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
   eyeOff: <path d="m3 3 18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />,
   collapse: <path d="M15 18l-6-6 6-6M20 4v16" />,
+  menu: <path d="M4 7h16M4 12h10M4 17h16" />,
+  minus: <path d="M5 12h14" />,
+  bag: <><path d="M5 8h14l-1 13H6Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  pen: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" /><path d="m18.4 2.6 3 3L13 14l-4 1 1-4Z" /></>,
 } as const;
 
 export type IconName = keyof typeof PATHS;

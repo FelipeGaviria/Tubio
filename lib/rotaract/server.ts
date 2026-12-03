@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { canEdit, cargoPeriod, CARGOS, CARGOS_REPETIBLES, DEV, normalizeData, type ClubData, type Me, type Module, type Perms } from "@/lib/rotaract/types";
+import { canEdit, cargoPeriod, CARGOS, CARGOS_REPETIBLES, DEV, SIN_CARGO, normalizeData, type ClubData, type Me, type Member, type Module, type Perms } from "@/lib/rotaract/types";
 
 /**
  * Cuentas de Rotaract con Supabase Auth (correo + contraseña) llamadas por REST desde el servidor.
@@ -19,9 +19,13 @@ const serviceHeaders = (): Record<string, string> => SECRET.startsWith("eyJ") ? 
 const json = { "content-type": "application/json" };
 
 type Tokens = { a: string; r: string; e: number };
-type Row = { user_id: string; email: string; name: string | null; birthday: string | null; status: Me["status"]; is_admin: boolean; perms: Perms | null; member_id: string | null; must_change_password: boolean; created_at?: string; cargo?: string | null; cargo_period?: string | null };
+type Row = { user_id: string; email: string; name: string | null; birthday: string | null; status: Me["status"]; is_admin: boolean; perms: Perms | null; member_id: string | null; must_change_password: boolean; created_at?: string; cargo?: string | null; cargo_period?: string | null;
+  last_name?: string | null; nickname?: string | null; phone?: string | null; rotary_id?: string | null; link_checked?: boolean | null };
+export type ProfileRow = Row;
 
-export const toMe = (r: Row): Me => ({ id: r.user_id, email: r.email, name: r.name, birthday: r.birthday, status: r.status, isAdmin: r.is_admin, perms: r.perms ?? {}, memberId: r.member_id, mustChangePassword: r.must_change_password, cargo: r.cargo ?? null, cargoPeriod: r.cargo_period ?? null });
+export const toMe = (r: Row): Me => ({ id: r.user_id, email: r.email, name: r.name, birthday: r.birthday, status: r.status, isAdmin: r.is_admin, perms: r.perms ?? {}, memberId: r.member_id, mustChangePassword: r.must_change_password, cargo: r.cargo ?? null, cargoPeriod: r.cargo_period ?? null,
+  lastName: r.last_name ?? null, nickname: r.nickname ?? null, phone: r.phone ?? null, rotaryId: r.rotary_id ?? null,
+  linkChecked: r.link_checked !== false });
 
 /* ---------- Supabase Auth ---------- */
 async function auth(path: string, body: unknown, token?: string, method = "POST") {
@@ -176,30 +180,95 @@ export async function readBody(request: Request, limit = 10_000): Promise<Record
 
 const plain = (s: string | null | undefined) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 
+type LinkInput = Pick<Row, "email" | "name" | "birthday"> & Partial<Pick<Row, "is_admin" | "cargo" | "last_name" | "nickname" | "phone" | "rotary_id">>;
+const fullName = (p: LinkInput) => [p.name, p.last_name].filter(Boolean).join(" ").trim();
+/** Cómo queda la ficha según el cargo: aspirante, socio o junta. «Sin cargo» no cambia nada al aprobar; al editar, quita el cargo. */
+const cargoFields = (c: string | null | undefined, edit: boolean): { applicant?: boolean; cargo?: string } | null =>
+  c === "Aspirante" ? { applicant: true, cargo: undefined } : c === "Socio/a" ? { applicant: false, cargo: undefined }
+    : c && CARGOS.includes(c) ? { applicant: false, cargo: c } : c === SIN_CARGO && edit ? { cargo: undefined } : null;
+const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")) as Partial<T>;
+
 /**
- * Al aprobar: enlaza la cuenta con su ficha en Socios (por id, por correo o por nombre si esa ficha aún no tiene correo).
- * Si no existe, la crea (aspirante; el admin queda como socio). El cumpleaños pasa al calendario.
+ * Enlaza la cuenta con su ficha en Socios: por la ficha que la persona eligió («soy de la lista»), por correo,
+ * o por nombre si esa ficha aún no tiene correo. Si no existe, la crea (aspirante, salvo admins).
+ * edit = true (Editar usuario): los datos de la cuenta mandan sobre la ficha. Si no, solo completan lo que falte.
  */
-type LinkInput = { email: string; name: string | null; birthday: string | null; is_admin?: boolean; cargo?: string | null };
-/** Cómo queda la ficha según el cargo elegido: aspirante, socio o junta. */
-const cargoFields = (c: string | null | undefined): { applicant?: boolean; cargo?: string } | null =>
-  c === "Aspirante" ? { applicant: true, cargo: undefined } : c === "Socio/a" ? { applicant: false, cargo: undefined } : c && CARGOS.includes(c) ? { applicant: false, cargo: c } : null;
-export function linkMember(d: ClubData, p: LinkInput, id: string): { data: ClubData; id: string } {
+export function linkMember(d: ClubData, p: LinkInput, id: string, edit = false): { data: ClubData; id: string } {
+  const name = fullName(p);
   const found = d.members.find((m) => m.id === id)
     ?? d.members.find((m) => m.email?.toLowerCase() === p.email)
-    ?? (p.name ? d.members.find((m) => !m.email && !m.retired && plain(m.name) === plain(p.name)) : undefined);
-  const byCargo = cargoFields(p.cargo);
+    ?? (name ? d.members.find((m) => !m.email && !m.retired && plain(m.name) === plain(name)) : undefined);
+  const byCargo = cargoFields(p.cargo, edit);
   const mid = found?.id ?? id;
+  const mine: Partial<Member> = clean({ name, email: p.email, birthday: p.birthday ?? undefined, nickname: p.nickname ?? undefined, phone: p.phone?.replace(/\D/g, ""), rotaryId: p.rotary_id ?? undefined });
   // Un cargo de junta lo tiene una sola ficha: se le quita a quien lo tenía antes.
   const others = byCargo?.cargo ? d.members.map((m) => m.id !== mid && m.cargo === byCargo.cargo ? { ...m, cargo: undefined } : m) : d.members;
-  if (found) return { id: mid, data: { ...d, members: others.map((m) => m.id === mid ? { ...m, email: m.email || p.email, birthday: m.birthday || p.birthday || undefined, name: m.name || p.name || p.email, ...(byCargo ?? {}) } : m) } };
-  return { id, data: { ...d, members: [...others, { id, name: p.name || p.email, joined: new Date().toISOString().slice(0, 10), applicant: !p.is_admin, email: p.email, ...(p.birthday ? { birthday: p.birthday } : {}), ...(byCargo ?? {}) }] } };
+  if (found) return { id: mid, data: { ...d, members: others.map((m) => m.id !== mid ? m : edit
+    ? { ...m, ...mine, nickname: p.nickname || undefined, rotaryId: p.rotary_id || undefined, ...(byCargo ?? {}) }
+    : { ...mine, ...clean(m), ...(byCargo ?? {}) } as Member) } };
+  return { id, data: { ...d, members: [...others, { id, joined: new Date().toISOString().slice(0, 10), applicant: !p.is_admin, ...mine, name: name || p.email, ...(byCargo ?? {}) }] } };
+}
+
+/** Fichas de Socios que aún no tienen cuenta (ni la reclamó alguien que espera aprobación): «¿eres una de estas personas?». */
+export function unclaimed(d: ClubData, profiles: Row[], exceptUserId = "") {
+  const taken = new Set(profiles.filter((r) => r.user_id !== exceptUserId && r.member_id).map((r) => r.member_id));
+  const emails = new Set(profiles.filter((r) => r.user_id !== exceptUserId).map((r) => r.email));
+  return d.members.filter((m) => !m.retired && !taken.has(m.id) && !(m.email && emails.has(m.email.toLowerCase())))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+}
+/**
+ * Une todo lo de una ficha (asistencia, pagos, plan, datos que falten) en otra y borra la primera.
+ * Se usa cuando la cuenta había quedado con una ficha repetida creada al aprobarla.
+ */
+export function mergeMember(d: ClubData, from: string, to: string): ClubData {
+  const old = d.members.find((m) => m.id === from);
+  if (!old || from === to) return d;
+  const plans = { ...d.treasury.plans };
+  if (plans[from] && !plans[to]) plans[to] = plans[from];
+  delete plans[from];
+  return {
+    ...d,
+    members: d.members.filter((m) => m.id !== from).map((m) => m.id === to ? { ...clean(old), ...clean(m), id: to } as Member : m),
+    sessions: d.sessions.map((s) => {
+      if (!(from in s.marks)) return s;
+      const marks = { ...s.marks };
+      if (!(to in marks)) marks[to] = marks[from];
+      delete marks[from];
+      return { ...s, marks };
+    }),
+    treasury: { ...d.treasury, plans, payments: d.treasury.payments.map((p) => p.memberId === from ? { ...p, memberId: to } : p) },
+  };
+}
+
+/**
+ * Vincula una cuenta con la ficha elegida (por la persona o por un admin).
+ * La ficha anterior se fusiona solo si era un duplicado de esta cuenta: tiene su correo y se creó
+ * cuando la cuenta ya existía. Si no, solo se le quita el correo. Devuelve false si el club no respondió.
+ */
+export async function relink(request: Request, row: Row, to: string) {
+  const since = (row.created_at ?? "").slice(0, 10);
+  let found = false;
+  const ok = await editClub(request, (d) => {
+    if (!d.members.some((m) => m.id === to)) return d;
+    found = true;
+    let data = d;
+    const from = row.member_id;
+    const old = from && from !== to ? d.members.find((m) => m.id === from) : undefined;
+    if (old) {
+      const mine = old.email?.toLowerCase() === row.email;
+      data = mine && since && old.joined >= since ? mergeMember(data, old.id, to)
+        : { ...data, members: data.members.map((m) => m.id === old.id && mine ? { ...m, email: undefined } : m) };
+    }
+    return linkMember(data, { ...row, cargo: row.cargo === DEV ? null : row.cargo }, to, true).data;
+  });
+  return ok && found;
 }
 /** Enlaza un perfil con su ficha y devuelve el id de la ficha (o null si el club no respondió). */
-export async function linkProfile(request: Request, p: LinkInput & { member_id: string | null }) {
-  if (p.cargo === DEV) return null; // el desarrollador no es socio del club: sin ficha
+export async function linkProfile(request: Request, p: LinkInput & { member_id: string | null }, edit = false) {
+  if (p.cargo === DEV && !p.member_id) return null; // el desarrollador solo tiene ficha si él mismo la eligió
   let linked = p.member_id ?? crypto.randomUUID();
-  const ok = await editClub(request, (d) => { const r = linkMember(d, p, linked); linked = r.id; return r.data; });
+  const q = p.cargo === DEV ? { ...p, cargo: null } : p;
+  const ok = await editClub(request, (d) => { const r = linkMember(d, q, linked, edit); linked = r.id; return r.data; });
   return ok ? linked : null;
 }
 

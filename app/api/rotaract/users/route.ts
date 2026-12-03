@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
-  adminDeleteUser, adminSetPassword, configured, getSession, isActive, isTaken, linkProfile, listProfiles, readBody, takenCargos, toMe, updateProfile,
+  adminDeleteUser, adminSetPassword, configured, getSession, isActive, isTaken, linkProfile, listProfiles, readBody, readClub, relink, takenCargos, toMe, updateProfile,
 } from "@/lib/rotaract/server";
 import { cargoPeriod, CARGOS_ELEGIBLES, CARGOS_REPETIBLES, DEV, MODULES, type Perms } from "@/lib/rotaract/types";
 
@@ -19,10 +19,16 @@ function tempPassword() {
   return Array.from({ length: 12 }, () => chars[randomInt(chars.length)]).join("");
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     if (!await admin()) return err("Solo administradores", 403);
-    return ok({ users: (await listProfiles()).map((r) => ({ ...toMe(r), createdAt: r.created_at })) });
+    const [rows, club] = await Promise.all([listProfiles(), readClub(request)]);
+    // memberName: la ficha de Socios con la que está (o dice estar) enlazada la cuenta.
+    const names = new Map((club?.data.members ?? []).map((m) => [m.id, m.name]));
+    // Fichas para el selector «Ficha en Socios» (sin retirados), con la cuenta que ya la tiene.
+    const owner = new Map(rows.filter((r) => r.member_id).map((r) => [r.member_id, r.user_id]));
+    const members = (club?.data.members ?? []).filter((m) => !m.retired).sort((a, b) => a.name.localeCompare(b.name, "es")).map((m) => ({ id: m.id, name: m.name, owner: owner.get(m.id) ?? null }));
+    return ok({ members, users: rows.map((r) => ({ ...toMe(r), createdAt: r.created_at, memberName: r.member_id ? names.get(r.member_id) ?? null : null })) });
   } catch { return err("No fue posible cargar los usuarios", 503); }
 }
 
@@ -76,10 +82,25 @@ export async function POST(request: Request) {
         try { row = await updateProfile(target.user_id, { cargo, cargo_period: cargoPeriod() }); }
         catch (e) { if (isTaken(e)) return err(`${cargo} ya lo tiene otra persona este año`); throw e; }
         if (row && row.status === "activo") {
-          const memberId = await linkProfile(request, row);
+          const memberId = await linkProfile(request, row, true);
           if (memberId && memberId !== row.member_id) row = await updateProfile(target.user_id, { member_id: memberId }) ?? row;
         }
         return ok({ user: row && toMe(row) });
+      }
+      case "link": {
+        // Ficha en Socios: el admin une (o corrige) la cuenta con el registro correcto.
+        const to = typeof body.memberId === "string" ? body.memberId : "";
+        if (!to) return err("Elige una ficha");
+        if (all.some((r) => r.user_id !== target.user_id && r.member_id === to)) return err("Esa ficha ya es de otra cuenta");
+        if (target.status === "activo" && !await relink(request, target, to)) return err("No se encontró esa ficha", 404);
+        const row = await updateProfile(target.user_id, { member_id: to, link_checked: true });
+        return ok({ user: row && toMe(row) });
+      }
+      case "delete": {
+        // Borra la cuenta (no la ficha en Socios: su historial de asistencia y pagos se conserva).
+        if (self) return err("No puedes eliminar tu propia cuenta");
+        if (target.is_admin && target.status === "activo" && activeAdmins <= 1) return err("Debe quedar al menos un admin");
+        return await adminDeleteUser(target.user_id) ? ok({ ok: true }) : err("No fue posible eliminarla", 503);
       }
       case "resetPassword": {
         if (self) return err("Cambia tu propia contraseña desde tu menú");

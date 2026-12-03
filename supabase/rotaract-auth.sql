@@ -27,3 +27,16 @@ alter table public.rotaract_profiles add column if not exists cargo_period text;
 create unique index if not exists rotaract_profiles_cargo_unico
   on public.rotaract_profiles (cargo, cargo_period)
   where cargo is not null and cargo not in ('Socio/a', 'Aspirante', 'Desarrollador') and status <> 'inactivo';
+
+-- v3 (2026-12-03): datos personales que cada quien edita en «Editar usuario» (todos opcionales).
+alter table public.rotaract_profiles add column if not exists last_name text;
+alter table public.rotaract_profiles add column if not exists nickname text;
+alter table public.rotaract_profiles add column if not exists phone text;
+alter table public.rotaract_profiles add column if not exists rotary_id text;
+-- false = cuenta creada antes de «¿ya estabas en el club?»: al entrar confirma cuál ficha es suya (una sola vez).
+alter table public.rotaract_profiles add column if not exists link_checked boolean not null default false;
+-- «Sin cargo» lo pueden tener varias personas: se rehace el índice único de cargos.
+drop index if exists public.rotaract_profiles_cargo_unico;
+create unique index rotaract_profiles_cargo_unico
+  on public.rotaract_profiles (cargo, cargo_period)
+  where cargo is not null and cargo not in ('Sin cargo', 'Socio/a', 'Aspirante', 'Desarrollador') and status <> 'inactivo';

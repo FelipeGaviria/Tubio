@@ -33,6 +33,8 @@ export function merge3(base: ClubData, mine: ClubData, theirs: ClubData): ClubDa
       payments: mergeList(bt.payments, mt.payments, tt.payments, "id"),
       movements: mergeList(bt.movements, mt.movements, tt.movements, "id"),
       settings: same(bt.settings, mt.settings) ? tt.settings : mt.settings,
+      products: mergeList(bt.products, mt.products, tt.products, "id"),
+      sales: mergeList(bt.sales, mt.sales, tt.sales, "id"),
     },
   };
 }

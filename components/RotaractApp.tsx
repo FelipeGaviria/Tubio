@@ -6,33 +6,35 @@ import { RotaryWheel } from "@/components/RotaryWheel";
 import { AuthGate } from "@/components/rotaract/AuthGate";
 import { Home } from "@/components/rotaract/Home";
 import { Icon } from "@/components/rotaract/Icon";
-import { Meetings } from "@/components/rotaract/Meetings";
+import { Actas } from "@/components/rotaract/Actas";
+import { Calendar } from "@/components/rotaract/Calendar";
 import { Members } from "@/components/rotaract/Members";
 import { PCard } from "@/components/rotaract/PCard";
 import { Roles } from "@/components/rotaract/Roles";
 import { SECTIONS, Shell, type Section } from "@/components/rotaract/Shell";
 import { Treasury } from "@/components/rotaract/Treasury";
+import { Fold } from "@/components/rotaract/ui";
 import { lastSaturday } from "@/lib/rotaract/dates";
 import { needsCargo } from "@/lib/rotaract/types";
 import { useClub } from "@/lib/rotaract/useClub";
 
 const INVOCATION = "Que en esta reunión se afiance la amistad y el compañerismo, quede impresa la huella del servicio en pro de la comunidad y se fortalezca la compresión entre nosotros para poder llevarla a todas las personas del mundo. Que contribuyamos a dignificar nuestro país, cultivando una personalidad ética y moralmente intachable, y ratifiquemos que nuestra juventud es símbolo de renovación dispuesta a aportar todo de sí en favor del progreso y el futuro de la patria, para que se cumplan nuestros anhelos de paz, justicia, solidaridad y respeto por los derechos humanos. Que así sea.";
-const LEGACY_HASH: Record<string, Section> = { fechas: "reuniones", asistencias: "reuniones" };
+const LEGACY_HASH: Record<string, Section> = { fechas: "calendario", reuniones: "calendario", asistencias: "actas" };
 
 function Varios() {
   return <div className="rx-varios">
-    <div className="rx-head"><h1>Varios</h1><p>Recursos del club.</p></div>
-    <details className="rx-card rx-details" open><summary><Icon name="doc" />Invocación de Rotaract</summary><p className="rx-invocation">{INVOCATION}</p></details>
+    <div className="rx-head"><h1>Varios</h1><p>Recursos del club, a un toque.</p></div>
     <div className="rx-pgrid">
       <PCard tone="var(--rx-c-obra)" onClick={() => window.open("https://canva.link/cht51ie2z8dqz2w", "_blank", "noopener,noreferrer")} label="Abrir diapositivas de bienvenida en Canva"
         media={<span className="rx-bigicon"><Icon name="apps" /></span>} title="Diapositivas" meta="Bienvenida" sub="Abrir en Canva" />
       <PCard tone="var(--rx-c-cumple)" onClick={() => window.open("https://www.instagram.com/rtc.nuevomedellin/", "_blank", "noopener,noreferrer")} label="Abrir el Instagram del club"
         media={<span className="rx-bigicon"><Icon name="share" /></span>} title="Instagram" meta="@rtc.nuevomedellin" sub="Redes del club" />
     </div>
+    <Fold icon="doc" title="Invocación de Rotaract" aside="Para abrir cada reunión" open><p className="rx-invocation">{INVOCATION}</p></Fold>
   </div>;
 }
 
-export function RotaractApp() {
+export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   const club = useClub();
   const { auth, data } = club;
   const [intro, setIntro] = useState(true);
@@ -67,18 +69,20 @@ export function RotaractApp() {
   const theme = () => { const v = !night; setNight(v); try { localStorage.setItem("tubio-rotaract-theme", v ? "night" : "day"); } catch { /* nada */ } };
   const logout = () => { void club.authAction({ action: "logout" }); };
   const openMember = (id: string) => { setMemberOpen(id); setSection("socios"); history.replaceState(null, "", "#socios"); };
+  const openActa = (date: string) => { setMeetingDate(date); select("actas"); };
 
   const me = auth.me;
   const ready = auth.ready && (!me || me.status !== "activo" || data);
   let body: React.ReactNode;
   if (!ready) body = <div className="rx-loading" role="status" aria-label="Cargando"><RotaryWheel decorative /></div>;
-  else if (!me || me.status !== "activo" || !me.name || !me.birthday || needsCargo(me) || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
+  else if (!me || me.status !== "activo" || !me.name || !me.birthday || !me.linkChecked || needsCargo(me) || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
   else if (data) {
     const s = section === "roles" && !me.isAdmin ? "inicio" : section;
     body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} night={night} onTheme={theme} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
-      {s === "inicio" && <Home data={data} me={me} onGo={select} />}
-      {s === "reuniones" && <Meetings data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} meetingDate={meetingDate} setMeetingDate={setMeetingDate} onOpenMember={openMember} />}
-      {s === "tesoreria" && <Treasury data={data} canEdit={club.can("tesoreria")} onChange={(t) => club.mutate("tesoreria", (d) => ({ ...d, treasury: t }))} onToast={club.showToast} />}
+      {s === "inicio" && <Home data={data} me={me} photos={photos} onGo={select} />}
+      {s === "calendario" && <Calendar data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} onOpenActa={openActa} />}
+      {s === "actas" && <Actas data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} date={meetingDate} setDate={setMeetingDate} onOpenMember={openMember} />}
+      {s === "tesoreria" && <Treasury data={data} canEdit={club.can("tesoreria")} onChange={(t, typing) => club.mutate("tesoreria", (d) => ({ ...d, treasury: t }), { typing })} onToast={club.showToast} />}
       {s === "socios" && <Members data={data} canEdit={club.can("socios")} canSeePrivate={club.can("socios") || club.can("tesoreria")} onChange={(members) => club.mutate("socios", (d) => ({ ...d, members }))} onToast={club.showToast} openId={memberOpen} setOpenId={setMemberOpen} />}
       {s === "varios" && <Varios />}
       {s === "roles" && <Roles me={me} onChange={() => void club.refreshMe()} onToast={club.showToast} />}
