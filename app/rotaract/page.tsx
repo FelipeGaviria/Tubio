@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import fs from "node:fs";
 import path from "node:path";
-import { Exo_2, Playfair_Display, Work_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { RotaractApp } from "@/components/RotaractApp";
 import { site } from "@/content/site";
 
@@ -35,11 +35,11 @@ const jsonLd = {
   address: { "@type": "PostalAddress", addressLocality: "Medellín", addressCountry: "CO" },
 };
 
-// Tipografías (se empaquetan con el sitio, sin llamadas externas): Exo 2 para títulos y cifras,
-// Work Sans para leer, Playfair Display itálica solo para las frases del inicio.
-const display = Exo_2({ subsets: ["latin"], variable: "--font-rx-display", display: "swap", weight: ["400", "500", "600", "700", "800"] });
-const body = Work_Sans({ subsets: ["latin"], variable: "--font-rx-body", display: "swap", weight: ["400", "500", "600"] });
-const quote = Playfair_Display({ subsets: ["latin"], variable: "--font-rx-quote", display: "swap", style: "italic", weight: "400" });
+// Tipografías guardadas en el proyecto (licencia OFL): la compilación no depende de descargarlas de Google.
+// Exo 2 para títulos y cifras, Work Sans para leer, Playfair Display itálica solo para las frases del inicio.
+const display = localFont({ src: "./fonts/exo2.woff2", variable: "--font-rx-display", display: "swap", weight: "400 800" });
+const body = localFont({ src: "./fonts/worksans.woff2", variable: "--font-rx-body", display: "swap", weight: "400 600" });
+const quote = localFont({ src: "./fonts/playfair-italic.woff2", variable: "--font-rx-quote", display: "swap", weight: "400", style: "italic" });
 
 /** Fotos de la espiral del inicio: todo lo que haya en public/images/clubs/rotaract-espiral (se lee al compilar). */
 function spiralPhotos() {
