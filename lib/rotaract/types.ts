@@ -22,12 +22,13 @@ export type Product = { id: string; name: string; price: number; stock: number; 
 export type Sale = { id: string; productId: string; qty: number; amount: number; date: string };
 export type TreasuryData = { plans: Record<string, TreasuryPlan>; payments: TreasuryPayment[]; movements: Movement[]; settings: TreasurySettings; products: Product[]; sales: Sale[] };
 /** Detalle entre socios (abrazo, amenaza por convivencia, aires navideños): le llega a la otra persona en sus notificaciones. */
-export type NudgeKind = "abrazo" | "amenaza" | "navidad";
+export type NudgeKind = "abrazo" | "amenaza" | "navidad" | "susto";
 export type Nudge = { id: string; kind: NudgeKind; from: string; fromName: string; to: string; at: string };
-export const NUDGE: Record<NudgeKind, { action: string; got: string; emoji: string }> = {
-  abrazo: { action: "Enviar un abrazo", got: "te mandó un abrazo", emoji: "🤗" },
-  amenaza: { action: "Amenazar por convivencia", got: "te amenazó por convivencia", emoji: "😤" },
-  navidad: { action: "Enviar aires navideños", got: "te mandó aires navideños", emoji: "🎄" },
+export const NUDGE: Record<NudgeKind, { action: string; got: string; icon: "heart" | "skull" | "tree" | "ghost"; tone: string }> = {
+  abrazo: { action: "Enviar un abrazo", got: "te ha enviado un abrazo", icon: "heart", tone: "#e0335f" },
+  amenaza: { action: "Amenazar por convivencia", got: "te ha amenazado por convivencia", icon: "skull", tone: "#6d3fd1" },
+  navidad: { action: "Enviar aires navideños", got: "te ha enviado aires navideños", icon: "tree", tone: "#1f7a45" },
+  susto: { action: "Mandar un susto", got: "te ha mandado un susto", icon: "ghost", tone: "#7a1022" },
 };
 export type ClubData = { members: Member[]; sessions: Meeting[]; events: ClubEvent[]; treasury: TreasuryData; nudges: Nudge[] };
 

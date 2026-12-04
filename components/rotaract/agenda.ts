@@ -34,3 +34,12 @@ export function itemsOfYear(data: ClubData, year: number, type: ItemType) {
 }
 /** Color según qué tan cerca está (como en la versión anterior). */
 export function proximity(date: string) { const d = daysUntil(date); return d < 0 ? "rx-past" : d <= 3 ? "rx-imminent" : d <= 7 ? "rx-soon" : d <= 21 ? "rx-near" : "rx-later"; }
+
+/** Ícono y color de cada fecha según su naturaleza. */
+export function kindOf(x: AgendaItem): { icon: IconName; color: string } {
+  if (/navidad|novena|pesebre|aguinaldo/i.test(x.title)) return { icon: "tree", color: "#1f7a45" };
+  if (x.type === "cumple") return { icon: "cake", color: "#d62839" };
+  if (x.type === "obra") return { icon: "dog", color: "#d69e00" };
+  if (x.type === "reunion") return { icon: "meeting", color: "#2f5bd3" };
+  return { icon: "sun", color: "#7c3aed" };
+}

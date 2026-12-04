@@ -2,21 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { InteractiveRotaryWheel } from "@/components/InteractiveRotaryWheel";
-import { Icon, type IconName } from "@/components/rotaract/Icon";
-import { itemsBetween, type AgendaItem } from "@/components/rotaract/agenda";
+import { Icon } from "@/components/rotaract/Icon";
+import { itemsBetween, kindOf, type AgendaItem } from "@/components/rotaract/agenda";
 import { at, daysUntil, fmt, today } from "@/lib/rotaract/dates";
-import { ABSURDAS, CELEBRES, DICIEMBRE, FRASES, MUSICA, PAUL } from "@/lib/rotaract/frases";
+import { ABSURDAS, CELEBRES, DICIEMBRE, ESTUPIDAS, FRASES, MUSICA, PAUL, TETRICAS } from "@/lib/rotaract/frases";
 import { callName, type ClubData, type Me } from "@/lib/rotaract/types";
 
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; }
 /** Saludos del inicio: cambian cada tanto, al azar. {n} = el nombre o apodo. */
-const SALUDOS_HORA: Record<"dia" | "tarde" | "noche", string[]> = {
+const SALUDOS_HORA: Record<"dia" | "tarde" | "noche" | "madrugada" | "tetrico", string[]> = {
+  madrugada: ["Vete a dormir, {n}", "{n}, son horas de estar en la cama", "Apaga eso y duérmete, {n}", "{n}, ni la rueda está despierta", "A dormir, {n}. El acta puede esperar", "{n}, mañana vas a estar como un zombi", "Buenas… ¿madrugadas?, {n}. Duérmete", "{n}, esto no es horario de servicio", "Paul Harris ya se acostó, {n}. Haz lo mismo", "{n}, cierra la app y abre los ojos mañana"],
+  tetrico: ["Te estábamos esperando, {n}…", "{n}… no estás solo/a aquí", "Bienvenido/a al sótano, {n}", "{n}, alguien firmó el acta por ti", "Las luces parpadean cuando llega {n}", "{n}, la rueda giró sola esta noche", "Shhh, {n}. Escucha…", "{n} ha entrado al chat. Algo más también", "No mires atrás, {n}", "{n}, tu cuota te está buscando"],
   dia: ["Buenos días, {n}", "Feliz mañana, {n}", "¿Quiubo, {n}? Arrancó el día", "{n} ha entrado al chat (y madrugó)", "Ey, {n}, ¿ya hubo tinto?", "Llegó quien era: {n}, de mañanita", "Salve, {n}, que tengas buen día", "Hola, humano mañanero llamado {n}", "{n}, la rueda te extrañaba desde anoche", "Qué más, {n}, buen día"],
   tarde: ["Buenas tardes, {n}", "Feliz tarde, {n}", "¿Quiubo, {n}? Ya pasó el almuerzo", "{n} ha entrado al chat (versión tarde)", "Ey, {n}, qué bueno verte esta tarde", "Llegó quien era: {n}", "Salve, {n}, buena tarde", "Hola, humano vespertino llamado {n}", "{n}, la rueda te extrañaba toda la mañana", "Qué más, {n}, ¿cómo va la tarde?"],
   noche: ["Buenas noches, {n}", "Feliz noche, {n}", "¿Quiubo, {n}? ¿Trasnochando?", "{n} ha entrado al chat (a esta hora)", "Ey, {n}, qué bueno verte esta noche", "Llegó quien era: {n}, de noche", "Salve, {n}, buena noche", "Hola, humano nocturno llamado {n}", "{n}, la rueda tampoco duerme", "Qué más, {n}, ¿todavía despierto/a?"],
 };
-const period = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "dia" : h >= 12 && h < 19 ? "tarde" : "noche"; };
-function Greeting({ names }: { names: string[] }) {
+const period = () => { const h = new Date().getHours(); return h < 5 ? "madrugada" : h < 12 ? "dia" : h < 19 ? "tarde" : "noche"; };
+function Greeting({ names, spooky }: { names: string[]; spooky: boolean }) {
   const [i, setI] = useState(0);
   const [k, setK] = useState(0); // a veces el apodo, a veces el nombre
   useEffect(() => {
@@ -26,17 +28,9 @@ function Greeting({ names }: { names: string[] }) {
   }, []);
   const name = names[k % Math.max(names.length, 1)];
   if (!name) return <h1>{greeting()}</h1>;
-  const list = SALUDOS_HORA[period()];
+  const list = SALUDOS_HORA[spooky ? "tetrico" : period()];
   const [a, b] = list[i % list.length].split("{n}");
   return <h1 key={i} className="rx-hi-swap">{a}<b>{name}</b>{b}</h1>;
-}
-/** Ícono y color de cada fecha según su naturaleza. */
-function kindOf(x: AgendaItem): { icon: IconName; color: string } {
-  if (/navidad|novena|pesebre|aguinaldo/i.test(x.title)) return { icon: "tree", color: "#1f7a45" };
-  if (x.type === "cumple") return { icon: "cake", color: "#d62839" };
-  if (x.type === "obra") return { icon: "dog", color: "#d69e00" };
-  if (x.type === "reunion") return { icon: "meeting", color: "#2f5bd3" };
-  return { icon: "sun", color: "#7c3aed" };
 }
 const when = (date: string) => { const n = daysUntil(date); return n === 0 ? "Hoy" : n === 1 ? "Mañana" : `En ${n} días`; };
 
@@ -93,16 +87,17 @@ function Spiral({ photos: all, center }: { photos: string[]; center: React.RefOb
 const noWidow = (t: string) => t.replace(/ (\S+)$/, "\u00a0$1");
 
 /** Frase que cambia cada cierto tiempo, con un fundido suave. En diciembre (o en modo navideño) suman las decembrinas. */
-function Phrase() {
+function Phrase({ spooky }: { spooky: boolean }) {
   const [i, setI] = useState<number | null>(null);
   const [pool, setPool] = useState<string[]>(FRASES);
   useEffect(() => {
     const t = window.setTimeout(() => {
       const xmas = new Date().getMonth() === 11 || document.querySelector(".rx")?.getAttribute("data-theme") === "xmas";
-      setPool([...FRASES, ...MUSICA, ...PAUL, ...PAUL, ...CELEBRES, ...ABSURDAS, ...(xmas ? DICIEMBRE : [])]); // Paul va doble: sale más seguido
+      setPool(spooky ? [...TETRICAS, ...TETRICAS, ...ESTUPIDAS.slice(0, 8)] // en modo tétrico casi todo da miedo
+        : [...FRASES, ...MUSICA, ...PAUL, ...PAUL, ...CELEBRES, ...ABSURDAS, ...ESTUPIDAS, ...ESTUPIDAS, ...(xmas ? DICIEMBRE : [])]); // Paul y las estúpidas van doble
     }, 0);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [spooky]);
   const n = pool.length;
   useEffect(() => {
     const t0 = window.setTimeout(() => setI(Math.floor(Math.random() * n)), 0);
@@ -112,7 +107,7 @@ function Phrase() {
   return <p className="rx-phrase" aria-live="off">{i !== null && <span key={i}>{noWidow(pool[i % n])}</span>}</p>;
 }
 
-export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photos: string[]; onGo: (s: "calendario") => void }) {
+export function Home({ data, me, photos, onGo, spooky = false }: { data: ClubData; me: Me; photos: string[]; onGo: (s: "calendario") => void; spooky?: boolean }) {
   const upcoming = itemsBetween(data, today(), 30);
   // Varias cosas el mismo día van juntas en una sola fila.
   const days = [...upcoming.reduce((m, x) => m.set(x.date, [...(m.get(x.date) ?? []), x]), new Map<string, AgendaItem[]>())].slice(0, 3);
@@ -123,11 +118,11 @@ export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photo
     <Spiral photos={photos} center={wheel} />
     <header className="rx-home-hi">
       <span className="rx-eyebrow">{fmt(today(), { weekday: "long", day: "numeric", month: "long" })}</span>
-      <Greeting names={[...new Set([name, (me.name ?? "").trim().split(" ")[0]].filter(Boolean))]} />
+      <Greeting names={[...new Set([name, (me.name ?? "").trim().split(" ")[0]].filter(Boolean))]} spooky={spooky} />
     </header>
 
     <div className="rx-home-wheel" ref={wheel}><InteractiveRotaryWheel /></div>
-    <Phrase />
+    <Phrase key={String(spooky)} spooky={spooky} />
 
     <section className="rx-card rx-next" aria-label="Próximas fechas">
       <header><h3>Próximas fechas</h3><button type="button" className="rx-link-btn" onClick={() => onGo("calendario")}>Calendario<Icon name="right" /></button></header>

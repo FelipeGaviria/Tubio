@@ -130,3 +130,53 @@ export const ABSURDAS = [
   "Nadie sabe por qué los patos flotan con tanta seguridad. Sé ese pato.",
   "En otra vida fuiste una silla plegable de reunión. Por eso te gusta ayudar.",
 ];
+
+/** Frases estúpidas, irreverentes y citas que ningún socio dijo (o eso dicen). */
+export const ESTUPIDAS = [
+  "Hoy lo vamos a rotar.",
+  "En términos de dinero… ya saben.",
+  "Att: Club Equivocado.",
+  "«Yo llego en cinco». —Un socio, hace dos horas.",
+  "«La cuota la pago el viernes». —Alguien, todos los viernes desde 2023.",
+  "«Yo no dije eso, lo dijo el acta». —Un socio que prefiere no ser nombrado.",
+  "«Yo me encargo». —Nadie, nunca, en ninguna reunión.",
+  "«¿Esto era hoy?». —El que siempre pregunta si era hoy.",
+  "«Yo traigo las empanadas». —Mentira. Nunca trajo las empanadas.",
+  "«Breve intervención». —Un socio, antes de hablar cuarenta minutos.",
+  "Rotaract: porque ir a terapia era más caro.",
+  "El club no es una secta. Las sectas tienen mejor tesorería.",
+  "Servir con amor, llegar con hambre, irse sin pagar el tinto.",
+  "Esta reunión pudo ser un audio. Ese audio pudo ser un sticker.",
+  "Si no llegas a la reunión, la rueda gira sin ti y se burla un poquito.",
+  "Que nos coja la tarde, pero con acta.",
+  "Esto no es chisme, es seguimiento de compromisos.",
+  "Ningún voluntario fue maltratado en esta app. Bueno, casi ninguno.",
+  "Qué boleta llegar tarde a una reunión que empieza tarde.",
+  "Somos jóvenes, solidarios y un poquito desordenados. En ese orden.",
+  "La rueda dice que paguen. La rueda no tiene sentimientos.",
+  "Mi abuela pregunta si esto es una iglesia. Mi abuela no está tan perdida.",
+  "Advertencia: el club puede causar amistades y cansancio los sábados.",
+  "El orden del día es más bien una sugerencia del día.",
+  "Lo que pasa en la reunión se queda en el acta. Y en el grupo. Y en Instagram.",
+  "El que no aplaude en la reunión paga los buñuelos.",
+  "Si llegaste hasta aquí sin hacer nada, ya eres directivo.",
+  "Paz, amor y que alguien devuelva el marcador de la secretaría.",
+  "Si el plan sale mal, decimos que era un simulacro.",
+  "No es que lleguemos tarde: es que el tiempo rotario es elástico.",
+];
+
+/** Solo en el modo tétrico. */
+export const TETRICAS = [
+  "La reunión de hoy es en el sótano. Nadie sabe quién convocó.",
+  "En el acta aparece una firma que nadie reconoce.",
+  "Un socio inactivo marcó asistencia. Hace tres años que no viene.",
+  "La tesorería cuadra. Eso es lo más aterrador que verás hoy.",
+  "La rueda gira sola a las tres de la mañana.",
+  "Alguien respondió «presente» y no había nadie en la lista.",
+  "Los aspirantes de 2019 siguen esperando su aprobación. Siguen ahí.",
+  "No mires atrás. Hay alguien con la cuota de marzo pendiente.",
+  "Paul Harris te observa. Esta vez no es un meme.",
+  "Se apagaron las luces y quedó solo el orden del día.",
+  "El grupo de WhatsApp tiene un miembro que nadie agregó.",
+  "Silencio. La secretaría está leyendo el acta anterior.",
+];

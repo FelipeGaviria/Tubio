@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
-import { TYPES, itemsBetween, itemsOfYear, itemsOn, proximity, type ItemType } from "@/components/rotaract/agenda";
+import { kindOf, TYPES, itemsBetween, itemsOfYear, itemsOn, proximity, type ItemType } from "@/components/rotaract/agenda";
 import { Fold, Modal } from "@/components/rotaract/ui";
 import { at, currentMonth, fmt, monthGrid, monthLabel, pretty, shiftMonth, timeLabel, today, uid } from "@/lib/rotaract/dates";
 import type { ClubData, ClubEvent, EventType, Module } from "@/lib/rotaract/types";
@@ -53,7 +53,7 @@ export function Calendar({ data, can, mutate, onToast, onOpenActa }: {
           {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <b key={i} aria-hidden="true">{d}</b>)}
           {monthGrid(month).map((day) => { const its = itemsOn(data, day); return <button type="button" key={day} onClick={() => pickDay(day)}
             className={`${day.slice(0, 7) !== month ? "out" : ""} ${day === today() ? "today" : ""} ${day === selected ? "sel" : ""}`} aria-label={`${pretty(day)}${its.length ? `: ${its.map((x) => x.title).join(", ")}` : ""}`}>
-            {Number(day.slice(-2))}<i>{its.slice(0, 4).map((x) => <u key={x.key} style={tone(x.type)} />)}</i>
+            {Number(day.slice(-2))}<i>{its.slice(0, 3).map((x) => { const k = kindOf(x); return <u key={x.key} style={{ "--c": k.color } as React.CSSProperties}><Icon name={k.icon} /></u>; })}{its.length > 3 && <em>+{its.length - 3}</em>}</i>
           </button>; })}
         </div>
         <div className="rx-legend">{(Object.keys(TYPES) as ItemType[]).map((k) => <span key={k} style={tone(k)}><i className="rx-dot" />{TYPES[k].plural}</span>)}</div>
@@ -63,7 +63,7 @@ export function Calendar({ data, can, mutate, onToast, onOpenActa }: {
         <section className="rx-card rx-day">
           <h3>{fmt(selected, { weekday: "long", day: "numeric", month: "long" })}</h3>
           {dayItems.length ? dayItems.map((x) => <div className={`rx-row ${proximity(x.date)}`} key={x.key} style={tone(x.type)}>
-            <span className="rx-type-ic"><Icon name={TYPES[x.type].icon} /></span>
+            <span className="rx-type-ic" style={{ "--c": kindOf(x).color } as React.CSSProperties}><Icon name={kindOf(x).icon} /></span>
             <span className="rx-grow">{x.title}<small>{[TYPES[x.type].label, timeLabel(x.time), x.place].filter(Boolean).join(" · ")}</small>{x.note && <small className="rx-note-inline">{x.note}</small>}</span>
             {edit && x.eventId && <button type="button" className="rx-tool rx-tool-sm" aria-label={`Editar ${x.title}`} onClick={() => openEdit(x.eventId!)}><Icon name="edit" /></button>}
           </div>) : <p className="rx-muted">Nada programado este día.</p>}

@@ -65,46 +65,53 @@ export function InteractiveRotaryWheel() {
     }, RETURN_DELAY);
   }
 
-  /** Sonido de engranaje: golpe metálico filtrado con resonancia + un «tok» grave; cada diente suena un poco distinto. */
+  /**
+   * Sonido de mecanismo de reloj: cada diente es un «tic» metálico muy corto y agudo (ruido por un filtro resonante
+   * + un tintineo), alternando tic y tac como un escape de reloj. El toque inicial conserva su sonido de siempre.
+   */
   function tick(kind: "tick" | "tac" | "return" = "tick", level = 1) {
     const now = performance.now();
-    if (kind === "tick" && now - lastTick.current < 22) return; // giros muy rápidos: no se amontonan los clics
+    if (kind === "tick" && now - lastTick.current < 28) return; // giros muy rápidos: no se amontonan
     lastTick.current = now;
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(kind === "tac" ? 10 : 4);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(kind === "tac" ? 10 : 3);
     try {
       const Context = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Context) return;
       const ctx = audioContext.current ?? new Context();
       audioContext.current = ctx;
-      if (!noise.current) {
-        const buf = ctx.createBuffer(1, Math.round(ctx.sampleRate * .05), ctx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3);
-        noise.current = buf;
-      }
       if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
       const t = ctx.currentTime;
-      const vary = [1, .93, 1.06, .97, 1.03, .9][tooth.current++ % 6]; // dientes ligeramente distintos
-      const tap = kind === "tac", back = kind === "return";
-      const out = ctx.createGain();
-      out.gain.value = (tap ? .55 : back ? .38 : .45) * level;
-      out.connect(ctx.destination);
-      // 1) Clic metálico: ruido corto por un filtro de banda resonante.
+      if (kind === "tac") { // el toque de siempre
+        const o = ctx.createOscillator(), g = ctx.createGain(), sn = ctx.createOscillator(), sg = ctx.createGain();
+        o.type = "triangle"; sn.type = "square";
+        o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(110, t + .02);
+        g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .02);
+        sn.frequency.setValueAtTime(1650, t); sg.gain.setValueAtTime(.055, t); sg.gain.exponentialRampToValueAtTime(.001, t + .012);
+        o.connect(g).connect(ctx.destination); sn.connect(sg).connect(ctx.destination);
+        o.start(t); sn.start(t); o.stop(t + .022); sn.stop(t + .014);
+        return;
+      }
+      if (!noise.current) {
+        const buf = ctx.createBuffer(1, Math.round(ctx.sampleRate * .02), ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 6);
+        noise.current = buf;
+      }
+      const tock = tooth.current++ % 2 === 1; // tic… tac… tic… tac
+      const pitch = tock ? .78 : 1;
+      const out = ctx.createGain(); out.gain.value = (kind === "return" ? .5 : .6) * level; out.connect(ctx.destination);
+      // Golpe del escape: ruido cortísimo y brillante.
       const src = ctx.createBufferSource(); src.buffer = noise.current;
-      const band = ctx.createBiquadFilter(); band.type = "bandpass"; band.Q.value = tap ? 6 : 9;
-      band.frequency.value = (tap ? 2300 : back ? 2900 : 3400) * vary;
-      const g1 = ctx.createGain(); g1.gain.setValueAtTime(.9, t); g1.gain.exponentialRampToValueAtTime(.001, t + (tap ? .05 : .035));
-      src.connect(band).connect(g1).connect(out); src.start(t); src.stop(t + .06);
-      // 2) Cuerpo del engranaje: «tok» grave muy corto.
-      const body = ctx.createOscillator(); body.type = "sine";
-      body.frequency.setValueAtTime((tap ? 210 : back ? 150 : 180) * vary, t);
-      body.frequency.exponentialRampToValueAtTime(70, t + .045);
-      const g2 = ctx.createGain(); g2.gain.setValueAtTime(tap ? .5 : .32, t); g2.gain.exponentialRampToValueAtTime(.001, t + .05);
-      body.connect(g2).connect(out); body.start(t); body.stop(t + .055);
-      // 3) Brillo metálico: un armónico agudo que se apaga rápido.
-      const ring = ctx.createOscillator(); ring.type = "triangle"; ring.frequency.value = (tap ? 1900 : 2600) * vary;
-      const g3 = ctx.createGain(); g3.gain.setValueAtTime(.06, t); g3.gain.exponentialRampToValueAtTime(.0005, t + .03);
-      ring.connect(g3).connect(out); ring.start(t); ring.stop(t + .035);
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 14; bp.frequency.value = 5200 * pitch;
+      const g1 = ctx.createGain(); g1.gain.setValueAtTime(1.4, t); g1.gain.exponentialRampToValueAtTime(.001, t + .012);
+      src.connect(hp).connect(bp).connect(g1).connect(out); src.start(t); src.stop(t + .02);
+      // Tintineo del metal: dos parciales inarmónicos que se apagan rápido.
+      [[3150, .05, .03], [4870, .03, .018]].forEach(([fq, v, d]) => {
+        const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = fq * pitch;
+        const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d);
+        o.connect(g).connect(out); o.start(t); o.stop(t + d + .005);
+      });
     } catch { /* El fidget sigue funcionando si el navegador bloquea audio. */ }
   }
 

@@ -25,14 +25,34 @@ export const SECTIONS: Item[] = [
   { id: "roles", label: "Roles", hint: "Cuentas y permisos", icon: "shield", admin: true, more: true },
 ];
 /** El botón de tema muestra el modo al que se pasa: día → noche → navidad → día. */
-const NEXT_MODE: Record<Props["mode"], { label: string; icon: IconName }> = { day: { label: "Modo noche", icon: "moon" }, night: { label: "Modo navideño", icon: "tree" }, xmas: { label: "Modo día", icon: "sun" } };
+const NEXT_MODE: Record<Props["mode"], { label: string; icon: IconName }> = { day: { label: "Modo noche", icon: "moon" }, night: { label: "Modo navideño", icon: "tree" }, xmas: { label: "Modo día", icon: "sun" }, spooky: { label: "Modo día", icon: "sun" } };
+/** Modo tétrico (secreto): íconos de espanto. */
+const SPOOKY_IC: Partial<Record<Section | "mas", IconName>> = { actas: "skull", socios: "ghost", varios: "skull", mas: "ghost" };
+const secIcon = (mode: Props["mode"], id: Section | "mas", base: IconName) => (mode === "xmas" ? XMAS_IC[id] : mode === "spooky" ? SPOOKY_IC[id] : undefined) ?? base;
 /** En modo navideño los íconos de las secciones se vuelven navideños. */
 const XMAS_IC: Partial<Record<Section | "mas", IconName>> = { calendario: "gift", actas: "candy", tesoreria: "jbell", socios: "snow", varios: "tree", roles: "xstar", mas: "snow" };
 const SYNC_LABEL: Record<SyncState, string> = { connecting: "Conectando…", saving: "Guardando…", saved: "Todo guardado", offline: "Sin conexión: se guardará al volver", error: "Reintentando guardar…" };
 
+/** Botón de tema. Secreto: en modo día, dejar presionada la luna 5 segundos activa el modo tétrico. */
+function ThemeButton({ mode, onTheme, onSpooky }: { mode: Props["mode"]; onTheme: () => void; onSpooky: () => void }) {
+  const hold = useRef<number[]>([]);
+  const fired = useRef(false);
+  const [shake, setShake] = useState(0); // 0 nada, 1 tiembla, 2 tiembla más
+  const stop = () => { hold.current.forEach(clearTimeout); hold.current = []; setShake(0); };
+  const start = () => {
+    stop(); fired.current = false;
+    if (mode !== "day") return;
+    hold.current = [window.setTimeout(() => setShake(1), 1800), window.setTimeout(() => setShake(2), 3600),
+      window.setTimeout(() => { fired.current = true; setShake(0); onSpooky(); }, 5000)];
+  };
+  return <button type="button" className={`rx-tool rx-theme-btn ${shake ? `rx-hold${shake}` : ""}`} aria-label={`Activar ${NEXT_MODE[mode].label.toLowerCase()}`} title={NEXT_MODE[mode].label}
+    onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}
+    onClick={() => { if (fired.current) { fired.current = false; return; } onTheme(); }}><Icon name={NEXT_MODE[mode].icon} /></button>;
+}
+
 type Props = {
   section: Section; onSelect: (s: Section) => void; me: Me; pending: number; sync: SyncState;
-  mode: "day" | "night" | "xmas"; onTheme: () => void; music: null | "on" | "muted"; onMute: () => void; inbox: Nudge[]; unseen: number; onSeen: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
+  mode: "day" | "night" | "xmas" | "spooky"; onTheme: () => void; onSpooky: () => void; music: null | "on" | "muted"; onMute: () => void; inbox: Nudge[]; unseen: number; onSeen: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
   action: (b: Record<string, unknown>) => Promise<{ error?: string }>; children: React.ReactNode;
 };
 
@@ -111,15 +131,15 @@ export function Shell(p: Props) {
     <span className={`rx-sync ${p.sync}`} role="status" title={SYNC_LABEL[p.sync]} aria-label={SYNC_LABEL[p.sync]}><i /></span>
     <ShareButton onToast={p.onToast} />
     <span className="rx-only-desk"><FooterInstallButton appName="Rotaract Nuevo Medellín" className="rx-tool" /></span>
-    <button type="button" className="rx-tool" onClick={p.onTheme} aria-label={`Activar ${NEXT_MODE[p.mode].label.toLowerCase()}`} title={NEXT_MODE[p.mode].label}><Icon name={NEXT_MODE[p.mode].icon} /></button>
+    <ThemeButton mode={p.mode} onTheme={p.onTheme} onSpooky={p.onSpooky} />
     {p.music && <button type="button" className="rx-tool rx-mute" onClick={p.onMute} aria-label={p.music === "muted" ? "Activar sonido" : "Silenciar"} title={p.music === "muted" ? "Activar sonido" : "Silenciar"}><Icon name={p.music === "muted" ? "volx" : "vol"} /></button>}
     <Bell admin={p.me.isAdmin && p.me.status === "activo"} count={p.pending} inbox={p.inbox} unseen={p.unseen} onSeen={p.onSeen} onChange={p.onRefreshMe} onToast={p.onToast} />
   </div>;
 
   const navBtn = (s: Item) => <button type="button" key={s.id} className={p.section === s.id ? "on" : ""} aria-current={p.section === s.id ? "page" : undefined} onClick={() => go(s.id)} title={collapsed ? s.label : undefined}>
-    <span className="rx-ib">{s.id === "inicio" ? <span className="rx-ib-wheel" style={spin}><RotaryWheel decorative /></span> : <Icon name={p.mode === "xmas" ? XMAS_IC[s.id] ?? s.icon : s.icon} />}</span><span className="rx-tx"><strong>{s.label}</strong><small>{s.hint}</small></span>
+    <span className="rx-ib">{s.id === "inicio" ? <span className="rx-ib-wheel" style={spin}><RotaryWheel decorative /></span> : <Icon name={secIcon(p.mode, s.id, s.icon)} />}</span><span className="rx-tx"><strong>{s.label}</strong><small>{s.hint}</small></span>
     {s.id === "roles" && p.pending > 0 && <i className="rx-badge-count">{p.pending}</i>}</button>;
-  const bottomBtn = (id: Section) => { const s = SECTIONS.find((x) => x.id === id)!; return <button type="button" className={p.section === id ? "on" : ""} aria-current={p.section === id ? "page" : undefined} onClick={() => go(id)}><Icon name={p.mode === "xmas" ? XMAS_IC[id] ?? s.icon : s.icon} /><span>{s.label}</span></button>; };
+  const bottomBtn = (id: Section) => { const s = SECTIONS.find((x) => x.id === id)!; return <button type="button" className={p.section === id ? "on" : ""} aria-current={p.section === id ? "page" : undefined} onClick={() => go(id)}><Icon name={secIcon(p.mode, id, s.icon)} /><span>{s.label}</span></button>; };
   const meBlock = <><span className="rx-av">{initials(shownName(p.me))}</span><span className="rx-tx">{shownName(p.me)}<small>{subLine(p.me)}</small></span></>;
 
   return <div ref={appRef} className={`rx-app ${collapsed ? "collapsed" : ""}`} data-section={p.section}>
@@ -155,7 +175,7 @@ export function Shell(p: Props) {
       {bottomBtn("calendario")}{bottomBtn("actas")}
       <button type="button" className={`rx-wheel-btn ${p.section === "inicio" ? "on" : ""}`} aria-current={p.section === "inicio" ? "page" : undefined} onClick={() => go("inicio")} aria-label="Inicio"><span className="rx-wheel-face"><span className="rx-wheel-spin" style={spin}><RotaryWheel decorative /></span></span></button>
       {bottomBtn("tesoreria")}
-      <button type="button" className={SECTIONS.some((s) => s.more && s.id === p.section) ? "on" : ""} onClick={() => setDrawer(true)} aria-expanded={drawer}><Icon name={p.mode === "xmas" ? "snow" : "menu"} /><span>Más</span></button>
+      <button type="button" className={SECTIONS.some((s) => s.more && s.id === p.section) ? "on" : ""} onClick={() => setDrawer(true)} aria-expanded={drawer}><Icon name={secIcon(p.mode, "mas", "menu")} /><span>Más</span></button>
     </nav>
 
     {/* Menú lateral: siempre montado para poder seguir el dedo; --p va de 0 (cerrado) a 1 (abierto). */}

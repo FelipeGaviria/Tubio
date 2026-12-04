@@ -97,3 +97,20 @@ export function Snow() {
     {flakes.map((f, i) => <i key={i} className={f.star ? "star" : ""} style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, "--dx": `${f.dx}px` } as React.CSSProperties}>{f.star ? "❄" : null}</i>)}
   </div>;
 }
+
+/** Modo tétrico: espantos que flotan, niebla y un filtro para pixelar las fotos. */
+export function Haunt() {
+  const SPOOKS = ["👻", "🦇", "💀", "🕷️", "🕯️", "👁️", "🦇", "👻"];
+  const items = Array.from({ length: 16 }, (_, i) => {
+    const r = (n: number) => ((Math.sin(i * 19.19 + n * 47.7) * 43758.5453) % 1 + 1) % 1;
+    return { e: SPOOKS[i % SPOOKS.length], left: r(1) * 96, size: 16 + r(2) * 22, dur: 14 + r(3) * 14, delay: -r(4) * 26, dx: (r(5) - .5) * 120 };
+  });
+  return <div className="rx-haunt" aria-hidden="true">
+    <svg width="0" height="0" style={{ position: "absolute" }}><filter id="rx-pixel" x="0" y="0" width="1" height="1">
+      <feFlood x="3" y="3" height="2" width="2" /><feComposite width="8" height="8" /><feTile result="a" />
+      <feComposite in="SourceGraphic" in2="a" operator="in" /><feMorphology operator="dilate" radius="4" />
+    </filter></svg>
+    <div className="rx-fog" />
+    {items.map((x, i) => <i key={i} style={{ left: `${x.left}%`, fontSize: x.size, animationDuration: `${x.dur}s`, animationDelay: `${x.delay}s`, "--dx": `${x.dx}px` } as React.CSSProperties}>{x.e}</i>)}
+  </div>;
+}

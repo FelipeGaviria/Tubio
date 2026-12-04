@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { AttendanceReportButton } from "@/components/AttendanceReportButton";
 import { MeetingMinutes } from "@/components/MeetingMinutes";
-import { TYPES, itemsOn } from "@/components/rotaract/agenda";
+import { itemsOn } from "@/components/rotaract/agenda";
 import { Icon } from "@/components/rotaract/Icon";
 import { absenceRun, level, levelLabel } from "@/components/rotaract/Members";
 import { Fold } from "@/components/rotaract/ui";
@@ -41,13 +41,13 @@ export function Actas({ data, can, mutate, onToast, date, setDate, onOpenMember 
   const count = (k: Mark) => people.filter((m) => (meeting.marks[m.id] ?? "excused") === k).length;
   const summary = `Asistencia incluida: ${count("present")} asistieron, ${count("excused")} con excusa o no aplica, ${count("absent")} no asistieron`;
 
-  // Fechas para saltar: las sesiones guardadas y las reuniones del calendario hasta la próxima semana.
+  // Fechas para saltar: las 2 reuniones anteriores (o de hoy) y las 2 próximas.
   const jumps = useMemo(() => {
-    const until = shift(today(), 7);
     const m = new Map<string, string>();
-    for (const s of data.sessions) if (s.date <= until) m.set(s.date, s.minutes?.title || (s.held ? "Reunión" : "Sin reunión"));
-    for (const e of data.events) if (e.type === "reunion" && e.date <= until && e.date >= shift(today(), -120)) m.set(e.date, e.title);
-    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
+    for (const s of data.sessions) m.set(s.date, s.minutes?.title || (s.held ? "Reunión" : "Sin reunión"));
+    for (const e of data.events) if (e.type === "reunion") m.set(e.date, e.title);
+    const all = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])), t = today();
+    return [...all.filter(([d]) => d <= t).slice(-2), ...all.filter(([d]) => d > t).slice(0, 2)];
   }, [data.sessions, data.events]);
   const done = sessions.filter((s) => s.minutes && (s.minutes.agenda?.length || s.minutes.notes)).reverse();
 
@@ -78,7 +78,6 @@ export function Actas({ data, can, mutate, onToast, date, setDate, onOpenMember 
       <div className="rx-stepper"><button type="button" onClick={() => setDate(shift(date, -7))} aria-label="Semana anterior"><Icon name="left" /></button>
         <div><small>{future ? "Próxima" : date === today() ? "Hoy" : "Reunión"}</small><strong>{pretty(date)}</strong></div>
         <button type="button" onClick={() => setDate(shift(date, 7))} aria-label="Semana siguiente"><Icon name="right" /></button></div>
-      {linked.length > 0 && <div className="rx-linked">{linked.map((x) => <span key={x.key} style={{ "--c": TYPES[x.type].color } as React.CSSProperties}><Icon name={TYPES[x.type].icon} />{x.title}<small>{TYPES[x.type].label}</small></span>)}</div>}
       <div className="rx-chips-row rx-hscroll">{jumps.map(([d, t]) => <button type="button" key={d} className={d === date ? "on" : ""} onClick={() => setDate(d)}><b>{pretty(d, true)}</b><span>{t}</span></button>)}</div>
       <div className="rx-seg"><button type="button" disabled={!editCal || future} className={meeting.held ? "on" : ""} onClick={() => editMeeting({ held: true })}>Hubo reunión</button><button type="button" disabled={!editCal || future} className={!meeting.held ? "on" : ""} onClick={() => editMeeting({ held: false })}>No hubo reunión</button></div>
     </section>
