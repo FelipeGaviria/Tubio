@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
+import { Modal } from "@/components/rotaract/ui";
 import { PCard } from "@/components/rotaract/PCard";
 import { initials, norm, pretty, today, uid } from "@/lib/rotaract/dates";
 import { alias, CARGOS, type ClubData, type Meeting, type Member } from "@/lib/rotaract/types";
@@ -66,12 +67,13 @@ export function Members({ data, canEdit, canSeePrivate, onChange, onToast, openI
     onToast(form.id ? "Ficha actualizada" : "Persona agregada");
     setForm(null);
   }
+  const [bye, setBye] = useState<Member | null>(null);
   const setMember = (id: string, patch: Partial<Member>) => onChange(data.members.map((m) => m.id === id ? { ...m, ...patch } : m));
   const F = (k: keyof Draft) => ({ value: form?.[k] ?? "", onChange: (e: { target: { value: string } }) => form && setForm({ ...form, [k]: e.target.value }) });
   const err = (k: keyof Draft) => errors[k] && <small className="rx-field-err">{errors[k]}</small>;
 
   return <div className="rx-members">
-    <div className="rx-head rx-head-row"><div><h1>Socios</h1><p>Junta directiva, socios y aspirantes del club.</p></div>
+    <div className="rx-head rx-head-row"><div><h1>Socios</h1></div>
       {canEdit && <button type="button" className="rx-btn rx-btn-sm" onClick={() => { setErrors({}); setForm(emptyDraft()); }}><Icon name="plus" />Agregar</button>}</div>
     <div className="rx-filters">
       <div className="rx-search"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={canSeePrivate ? "Buscar por nombre, cédula o teléfono" : "Buscar por nombre"} /></div>
@@ -113,10 +115,16 @@ export function Members({ data, canEdit, canSeePrivate, onChange, onToast, openI
       </div>; })}</div>
       {canEdit && <div className="rx-two">
         <button type="button" className="rx-btn rx-btn-alt" onClick={() => { edit(profile); setOpenId(null); }}><Icon name="edit" />Editar ficha</button>
+        {profile.retired && <button type="button" className="rx-btn rx-btn-bad" onClick={() => setBye(profile)}><Icon name="trash" />Eliminar ficha</button>}
         <button type="button" className="rx-btn rx-btn-alt" onClick={() => { setMember(profile.id, { retired: profile.retired ? undefined : today() }); onToast(profile.retired ? "Persona reactivada" : "Persona marcada como inactiva"); setOpenId(null); }}>{profile.retired ? "Reactivar" : <><Icon name="trash" />Marcar inactivo</>}</button>
       </div>}
     </section></div>}
 
+    {bye && <Modal small title="Eliminar ficha" onClose={() => setBye(null)}>
+      <p>¿Eliminar la ficha de <b>{bye.name}</b>? Desaparece de Socios y de las listas de asistencia. Los pagos que ya registró se quedan en la caja.</p>
+      <div className="rx-two"><button type="button" className="rx-btn rx-btn-alt" onClick={() => setBye(null)}>Cancelar</button>
+        <button type="button" className="rx-btn rx-btn-bad" onClick={() => { const m = bye; setBye(null); setOpenId(null); onChange(data.members.filter((x) => x.id !== m.id)); onToast(`Ficha de ${m.name} eliminada`); }}><Icon name="trash" />Eliminar</button></div>
+    </Modal>}
     {form && <div className="rx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && setForm(null)}><form className="rx-modal" role="dialog" aria-modal="true" aria-labelledby="rx-mf-t" onSubmit={submit} noValidate>
       <header><strong id="rx-mf-t">{form.id ? "Editar ficha" : "Agregar persona"}</strong><button type="button" className="rx-tool" onClick={() => setForm(null)} aria-label="Cerrar"><Icon name="close" /></button></header>
       <fieldset className="rx-fs"><legend><Icon name="meeting" />Datos personales</legend>

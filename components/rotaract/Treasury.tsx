@@ -159,7 +159,7 @@ export function Treasury({ data, canEdit, onChange, onToast }: { data: ClubData;
   async function copy(v: string) { try { await navigator.clipboard.writeText(v); onToast("Copiado"); } catch { onToast("No se pudo copiar"); } }
 
   return <div className="rx-treasury">
-    <div className="rx-head rx-head-row"><div><h1>Tesorería</h1><p>Caja del club, cuotas y estado de pago de cada socio.</p></div>
+    <div className="rx-head rx-head-row"><div><h1>Tesorería</h1></div>
       <div className="rx-head-actions"><button type="button" className="rx-btn rx-btn-alt rx-btn-sm" onClick={() => setPayInfo(true)}><Icon name="coins" />Datos para pagar</button>
         <button type="button" className="rx-btn rx-btn-alt rx-btn-sm rx-only-desk" onClick={() => window.print()}><Icon name="print" />Imprimir</button></div></div>
 

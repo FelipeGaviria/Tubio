@@ -83,7 +83,7 @@ export function Roles({ me, onChange, onToast }: { me: Me; onChange: () => void;
   }
 
   return <div className="rx-roles">
-    <div className="rx-head"><h1>Roles</h1><p>Aprueba cuentas y define qué puede editar cada persona.</p></div>
+    <div className="rx-head"><h1>Roles</h1></div>
     {pending.length > 0 && <><h3 className="rx-grp-t">Solicitudes de ingreso ({pending.length})</h3><div className="rx-card"><Requests list={pending} act={act} onToast={onToast} /></div></>}
     <div className="rx-search"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o correo" /></div>
     <div className="rx-card">{rest.map((u) => { const dev = u.cargo === DEV; const locked = dev && u.id !== me.id; return <div className={`rx-user ${u.status === "inactivo" ? "off" : ""}`} key={u.id}>

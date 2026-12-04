@@ -26,11 +26,13 @@ export const SECTIONS: Item[] = [
 ];
 /** El botón de tema muestra el modo al que se pasa: día → noche → navidad → día. */
 const NEXT_MODE: Record<Props["mode"], { label: string; icon: IconName }> = { day: { label: "Modo noche", icon: "moon" }, night: { label: "Modo navideño", icon: "tree" }, xmas: { label: "Modo día", icon: "sun" } };
+/** En modo navideño los íconos de las secciones se vuelven navideños. */
+const XMAS_IC: Partial<Record<Section | "mas", IconName>> = { calendario: "gift", actas: "candy", tesoreria: "jbell", socios: "snow", varios: "tree", roles: "xstar", mas: "snow" };
 const SYNC_LABEL: Record<SyncState, string> = { connecting: "Conectando…", saving: "Guardando…", saved: "Todo guardado", offline: "Sin conexión: se guardará al volver", error: "Reintentando guardar…" };
 
 type Props = {
   section: Section; onSelect: (s: Section) => void; me: Me; pending: number; sync: SyncState;
-  mode: "day" | "night" | "xmas"; onTheme: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
+  mode: "day" | "night" | "xmas"; onTheme: () => void; music: null | "on" | "muted"; onMute: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
   action: (b: Record<string, unknown>) => Promise<{ error?: string }>; children: React.ReactNode;
 };
 
@@ -110,13 +112,14 @@ export function Shell(p: Props) {
     <ShareButton onToast={p.onToast} />
     <span className="rx-only-desk"><FooterInstallButton appName="Rotaract Nuevo Medellín" className="rx-tool" /></span>
     <button type="button" className="rx-tool" onClick={p.onTheme} aria-label={`Activar ${NEXT_MODE[p.mode].label.toLowerCase()}`} title={NEXT_MODE[p.mode].label}><Icon name={NEXT_MODE[p.mode].icon} /></button>
+    {p.music && <button type="button" className="rx-tool rx-mute" onClick={p.onMute} aria-label={p.music === "muted" ? "Activar sonido" : "Silenciar"} title={p.music === "muted" ? "Activar sonido" : "Silenciar"}><Icon name={p.music === "muted" ? "volx" : "vol"} /></button>}
     {p.me.isAdmin && <Bell count={p.pending} onChange={p.onRefreshMe} onToast={p.onToast} />}
   </div>;
 
   const navBtn = (s: Item) => <button type="button" key={s.id} className={p.section === s.id ? "on" : ""} aria-current={p.section === s.id ? "page" : undefined} onClick={() => go(s.id)} title={collapsed ? s.label : undefined}>
-    <span className="rx-ib">{s.id === "inicio" ? <span className="rx-ib-wheel" style={spin}><RotaryWheel decorative /></span> : <Icon name={s.icon} />}</span><span className="rx-tx"><strong>{s.label}</strong><small>{s.hint}</small></span>
+    <span className="rx-ib">{s.id === "inicio" ? <span className="rx-ib-wheel" style={spin}><RotaryWheel decorative /></span> : <Icon name={p.mode === "xmas" ? XMAS_IC[s.id] ?? s.icon : s.icon} />}</span><span className="rx-tx"><strong>{s.label}</strong><small>{s.hint}</small></span>
     {s.id === "roles" && p.pending > 0 && <i className="rx-badge-count">{p.pending}</i>}</button>;
-  const bottomBtn = (id: Section) => { const s = SECTIONS.find((x) => x.id === id)!; return <button type="button" className={p.section === id ? "on" : ""} aria-current={p.section === id ? "page" : undefined} onClick={() => go(id)}><Icon name={s.icon} /><span>{s.label}</span></button>; };
+  const bottomBtn = (id: Section) => { const s = SECTIONS.find((x) => x.id === id)!; return <button type="button" className={p.section === id ? "on" : ""} aria-current={p.section === id ? "page" : undefined} onClick={() => go(id)}><Icon name={p.mode === "xmas" ? XMAS_IC[id] ?? s.icon : s.icon} /><span>{s.label}</span></button>; };
   const meBlock = <><span className="rx-av">{initials(shownName(p.me))}</span><span className="rx-tx">{shownName(p.me)}<small>{subLine(p.me)}</small></span></>;
 
   return <div ref={appRef} className={`rx-app ${collapsed ? "collapsed" : ""}`} data-section={p.section}>
@@ -150,9 +153,9 @@ export function Shell(p: Props) {
 
     <nav className="rx-bottom" aria-label="Secciones">
       {bottomBtn("calendario")}{bottomBtn("actas")}
-      <button type="button" className={`rx-wheel-btn ${p.section === "inicio" ? "on" : ""}`} aria-current={p.section === "inicio" ? "page" : undefined} onClick={() => go("inicio")} aria-label="Inicio"><span className="rx-wheel-face" style={spin}><RotaryWheel decorative /></span></button>
+      <button type="button" className={`rx-wheel-btn ${p.section === "inicio" ? "on" : ""}`} aria-current={p.section === "inicio" ? "page" : undefined} onClick={() => go("inicio")} aria-label="Inicio"><span className="rx-wheel-face"><span className="rx-wheel-spin" style={spin}><RotaryWheel decorative /></span></span></button>
       {bottomBtn("tesoreria")}
-      <button type="button" className={SECTIONS.some((s) => s.more && s.id === p.section) ? "on" : ""} onClick={() => setDrawer(true)} aria-expanded={drawer}><Icon name="menu" /><span>Más</span></button>
+      <button type="button" className={SECTIONS.some((s) => s.more && s.id === p.section) ? "on" : ""} onClick={() => setDrawer(true)} aria-expanded={drawer}><Icon name={p.mode === "xmas" ? "snow" : "menu"} /><span>Más</span></button>
     </nav>
 
     {/* Menú lateral: siempre montado para poder seguir el dedo; --p va de 0 (cerrado) a 1 (abierto). */}

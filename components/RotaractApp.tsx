@@ -19,18 +19,32 @@ import { needsCargo } from "@/lib/rotaract/types";
 import { useClub } from "@/lib/rotaract/useClub";
 
 const INVOCATION = "Que en esta reunión se afiance la amistad y el compañerismo, quede impresa la huella del servicio en pro de la comunidad y se fortalezca la compresión entre nosotros para poder llevarla a todas las personas del mundo. Que contribuyamos a dignificar nuestro país, cultivando una personalidad ética y moralmente intachable, y ratifiquemos que nuestra juventud es símbolo de renovación dispuesta a aportar todo de sí en favor del progreso y el futuro de la patria, para que se cumplan nuestros anhelos de paz, justicia, solidaridad y respeto por los derechos humanos. Que así sea.";
+const INTERACT = [
+  "He llegado voluntariamente a prestar un desinteresado servicio,",
+  "sin esperar más recompensa que la inmensa satisfacción del deber cumplido;",
+  "mi propósito es el de llevar a cabo toda misión que me sea encomendada,",
+  "encontrando siempre tiempo para cada labor,",
+  "sin descuidar las obligaciones propias de mis estudios y las contraídas con mi familia, a la que tanto debo.",
+  "Seré buen compañero y haré de la amistad el ideal de mi juventud; me formaré en un sano liderazgo cuyos principios aplicaré siempre en favor de la comunidad y de la patria.",
+  "Tendré presente que mi fortaleza es la esperanza del mundo,",
+  "mi sonrisa franca, mensaje de paz, y mi mente, campo fértil a la libertad y a la justicia. Así sea.",
+];
+const WA_GROUP = "https://chat.whatsapp.com/I7qiutssy6uJ1BmnJ912jQ";
 const LEGACY_HASH: Record<string, Section> = { fechas: "calendario", reuniones: "calendario", asistencias: "actas" };
 
 function Varios() {
   return <div className="rx-varios">
-    <div className="rx-head"><h1>Varios</h1><p>Recursos del club, a un toque.</p></div>
+    <div className="rx-head"><h1>Varios</h1></div>
     <div className="rx-pgrid">
+      <PCard tone="#1fa855" onClick={() => window.open(WA_GROUP, "_blank", "noopener,noreferrer")} label="Abrir el grupo de WhatsApp del club"
+        media={<span className="rx-bigicon"><Icon name="whatsapp" /></span>} title="Grupo de WhatsApp" meta="Chat del club" sub="Abrir el grupo" />
       <PCard tone="var(--rx-c-obra)" onClick={() => window.open("https://canva.link/cht51ie2z8dqz2w", "_blank", "noopener,noreferrer")} label="Abrir diapositivas de bienvenida en Canva"
         media={<span className="rx-bigicon"><Icon name="apps" /></span>} title="Diapositivas" meta="Bienvenida" sub="Abrir en Canva" />
       <PCard tone="var(--rx-c-cumple)" onClick={() => window.open("https://www.instagram.com/rtc.nuevomedellin/", "_blank", "noopener,noreferrer")} label="Abrir el Instagram del club"
         media={<span className="rx-bigicon"><Icon name="share" /></span>} title="Instagram" meta="@rtc.nuevomedellin" sub="Redes del club" />
     </div>
     <Fold icon="doc" title="Invocación de Rotaract" aside="Para abrir cada reunión" open><p className="rx-invocation">{INVOCATION}</p></Fold>
+    <Fold icon="doc" title="Invocación de Interact" aside="Para reuniones con Interact"><p className="rx-invocation">{INTERACT.map((l, i) => <span key={i}>{l}<br /></span>)}</p></Fold>
   </div>;
 }
 
@@ -74,6 +88,7 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   }, []);
   // Día → noche → navidad → día.
   const jingle = useRef<HTMLAudioElement | null>(null);
+  const [music, setMusic] = useState<null | "on" | "muted">(null); // null = no está sonando
   const theme = () => {
     const v = mode === "day" ? "night" : mode === "night" ? "xmas" : "day";
     setMode(v);
@@ -81,8 +96,9 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
     // Al pasar a navidad suena la musiquita una vez (38 s); al salir del modo se calla.
     if (v === "xmas") {
       const a = jingle.current ?? (jingle.current = new Audio("/audio/rotaract/navidad.m4a"));
-      a.currentTime = 0; a.volume = 0.7; void a.play().catch(() => { /* el navegador no dejó sonar */ });
-    } else jingle.current?.pause();
+      a.currentTime = 0; a.volume = 0.7; a.muted = false; a.onended = () => setMusic(null);
+      void a.play().then(() => setMusic("on")).catch(() => { /* el navegador no dejó sonar */ });
+    } else { jingle.current?.pause(); setMusic(null); }
   };
   const logout = () => { void club.authAction({ action: "logout" }); };
   const openMember = (id: string) => { setMemberOpen(id); setSection("socios"); history.replaceState(null, "", "#socios"); };
@@ -95,7 +111,7 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   else if (!me || me.status !== "activo" || !me.name || !me.birthday || !me.linkChecked || needsCargo(me) || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
   else if (data) {
     const s = section === "roles" && !me.isAdmin ? "inicio" : section;
-    body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} mode={mode} onTheme={theme} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
+    body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} mode={mode} onTheme={theme} music={music} onMute={() => { const a = jingle.current; if (!a) return; a.muted = !a.muted; setMusic(a.muted ? "muted" : "on"); }} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
       {s === "inicio" && <Home data={data} me={me} photos={photos} onGo={select} />}
       {s === "calendario" && <Calendar data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} onOpenActa={openActa} />}
       {s === "actas" && <Actas data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} date={meetingDate} setDate={setMeetingDate} onOpenMember={openMember} />}

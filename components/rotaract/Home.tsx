@@ -50,14 +50,21 @@ function Spiral({ photos, center }: { photos: string[]; center: React.RefObject<
     return () => { window.clearTimeout(t); ro.disconnect(); window.removeEventListener("resize", place); };
   }, [center]);
   if (!photos.length) return null;
-  const n = Math.min(Math.max(photos.length, 30), 48);
+  // Para que respire: algunos puestos son bloques de color rotario y otras fotos van más pequeñas.
+  const n = Math.min(Math.round(photos.length * 1.28), 60);
+  let k = 0;
   return <div className="rx-spiral" ref={ref} aria-hidden="true"><div className="rx-spiral-disk">
     {Array.from({ length: n }, (_, i) => {
       const a = (i * GOLDEN) * Math.PI / 180, r = 7.4 * Math.sqrt(i + 1.6); // en vmax
-      const size = 5 + r * 0.2;
-      return <span key={i} style={{ "--x": `${(Math.cos(a) * r).toFixed(2)}vmax`, "--y": `${(Math.sin(a) * r).toFixed(2)}vmax`, "--s": `${size.toFixed(2)}vmax`, "--r": `${((i * GOLDEN) % 360 + 90).toFixed(1)}deg`, "--d": `${(i % 7) * -1.3}s` } as React.CSSProperties}>
+      const h = ((Math.sin(i * 91.7 + 3.1) * 10000) % 1 + 1) % 1; // azar fijo por puesto
+      const tile = i > 2 && h < 0.2, small = !tile && h > 0.82;
+      const size = (5 + r * 0.2) * (tile ? 0.55 : small ? 0.62 : 1);
+      const style = { "--x": `${(Math.cos(a) * r).toFixed(2)}vmax`, "--y": `${(Math.sin(a) * r).toFixed(2)}vmax`, "--s": `${size.toFixed(2)}vmax`, "--r": `${((i * GOLDEN) % 360 + 90).toFixed(1)}deg` } as React.CSSProperties;
+      if (tile) return <span key={i} className={`rx-sp-tile c${i % 5}`} style={style} />;
+      const src = photos[k++ % photos.length];
+      return <span key={i} style={style}>
         {/* eslint-disable-next-line @next/next/no-img-element -- fotos decorativas ya livianas, sin pasar por el optimizador */}
-        <img src={photos[i % photos.length]} alt="" loading="lazy" decoding="async" />
+        <img src={src} alt="" loading="lazy" decoding="async" />
       </span>;
     })}
   </div></div>;

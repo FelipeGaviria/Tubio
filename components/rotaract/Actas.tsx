@@ -72,7 +72,7 @@ export function Actas({ data, can, mutate, onToast, date, setDate, onOpenMember 
   const empty = !meeting.minutes || (!meeting.minutes.agenda?.length && !meeting.minutes.notes);
 
   return <div className="rx-actas">
-    <div className="rx-head"><h1>Actas</h1><p>Asistencia y acta de cada reunión, unidas a su fecha del calendario.</p></div>
+    <div className="rx-head"><h1>Actas</h1></div>
 
     <section className="rx-card rx-acta-date">
       <div className="rx-stepper"><button type="button" onClick={() => setDate(shift(date, -7))} aria-label="Semana anterior"><Icon name="left" /></button>

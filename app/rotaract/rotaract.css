@@ -980,3 +980,46 @@ html:has(.rx-app), body:has(.rx-app) { overscroll-behavior: none; }
 .rx[data-theme="night"] .rx-spiral { opacity: .2; }
 .rx[data-theme="xmas"] .rx-spiral { opacity: .32; }
 .rx-home .rx-phrase { text-shadow: 0 0 12px var(--rx-bg), 0 0 4px var(--rx-bg); }
+
+/* ---------- v4.3 ---------- */
+/* Bloques de color rotario dentro de la espiral */
+.rx-spiral-disk span.rx-sp-tile { background: var(--t); box-shadow: none; border-radius: 22%; }
+.rx-sp-tile.c0 { --t: #d41367; } .rx-sp-tile.c1 { --t: #17458f; } .rx-sp-tile.c2 { --t: #f7a81b; } .rx-sp-tile.c3 { --t: #00a2e0; } .rx-sp-tile.c4 { --t: #872175; }
+.rx[data-theme="xmas"] .rx-sp-tile.c0, .rx[data-theme="xmas"] .rx-sp-tile.c3 { --t: #c8102e; }
+.rx[data-theme="xmas"] .rx-sp-tile.c1, .rx[data-theme="xmas"] .rx-sp-tile.c4 { --t: #1f7a45; }
+.rx[data-theme="xmas"] .rx-sp-tile.c2 { --t: #d4a017; }
+
+/* Halo del color del fondo detrás del saludo, la fecha y la frase: siempre se leen sobre las fotos */
+.rx-home .rx-eyebrow, .rx-home-hi h1, .rx-home .rx-phrase { text-shadow: 0 0 2px var(--rx-bg), 0 0 8px var(--rx-bg), 0 0 18px var(--rx-bg), 0 0 30px var(--rx-bg); }
+
+/* La rueda de Inicio gira; su sombra y el brillo de abajo se quedan quietos */
+.rx-wheel-btn .rx-wheel-face, .rx-wheel-btn.on .rx-wheel-face { transform: none !important; transition: none !important; }
+.rx-wheel-spin { display: grid; place-items: center; transition: transform .9s cubic-bezier(.3,.1,.2,1); }
+@media (prefers-reduced-motion: reduce) { .rx-wheel-spin { transition: none; } }
+
+/* Botón de silenciar la musiquita */
+.rx-mute { animation: rx-pop-in .4s var(--rx-spring); }
+.rx[data-theme="xmas"] .rx-tools .rx-mute { background: color-mix(in srgb, #c8102e 13%, var(--rx-surface)); color: #c8102e; }
+
+/* Navidad más navideña: fondo con brillos rojo y verde, guirnalda de luces y botones de color */
+.rx[data-theme="xmas"] .rx-app { background:
+  radial-gradient(60vmax 40vmax at 0% 0%, rgba(200,16,46,.10), transparent 60%),
+  radial-gradient(60vmax 40vmax at 100% 100%, rgba(31,122,69,.12), transparent 60%),
+  radial-gradient(40vmax 30vmax at 100% 0%, rgba(212,160,23,.10), transparent 60%); }
+.rx[data-theme="xmas"] .rx-mtop, .rx[data-theme="xmas"] .rx-deskbar { position: relative; }
+@media (max-width: 900px) { .rx[data-theme="xmas"] .rx-mtop { position: fixed; } }
+.rx[data-theme="xmas"] .rx-mtop::after, .rx[data-theme="xmas"] .rx-side::before { content: ""; position: absolute; left: 0; right: 0; height: 12px; pointer-events: none;
+  background: radial-gradient(circle at 7px 5px, #e3263f 0 3.4px, transparent 4px) 0 0 / 56px 12px,
+              radial-gradient(circle at 21px 7px, #2fa35f 0 3.4px, transparent 4px) 0 0 / 56px 12px,
+              radial-gradient(circle at 35px 5px, #f2b81f 0 3.4px, transparent 4px) 0 0 / 56px 12px,
+              radial-gradient(circle at 49px 7px, #2f7fe0 0 3.4px, transparent 4px) 0 0 / 56px 12px,
+              linear-gradient(transparent 4px, rgba(27,42,33,.35) 4px 5px, transparent 5px) 0 0 / 100% 12px;
+  filter: drop-shadow(0 0 3px rgba(255,200,80,.6)); animation: rx-lights 1.4s steps(1) infinite; }
+.rx[data-theme="xmas"] .rx-mtop::after { bottom: -12px; }
+.rx[data-theme="xmas"] .rx-side::before { top: 0; border-radius: 22px 22px 0 0; }
+@keyframes rx-lights { 50% { filter: drop-shadow(0 0 5px rgba(255,200,80,.9)) brightness(1.25) hue-rotate(25deg); } }
+.rx[data-theme="xmas"] .rx-bottom { border-top: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #c8102e 0 18px, #fff 18px 26px, #1f7a45 26px 44px, #fff 44px 52px) 3; }
+.rx[data-theme="xmas"] .rx-card, .rx[data-theme="xmas"] .rx-fold { border-color: color-mix(in srgb, #d4a017 22%, var(--rx-line)); }
+.rx[data-theme="xmas"] .rx-head h1 { background: linear-gradient(90deg, #c8102e, #1f7a45); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rx[data-theme="xmas"] .rx-head h1::after { content: " ❄"; color: #9cc3e6; -webkit-text-fill-color: #9cc3e6; font-size: .6em; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .rx[data-theme="xmas"] .rx-mtop::after, .rx[data-theme="xmas"] .rx-side::before { animation: none; } }

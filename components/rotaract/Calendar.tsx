@@ -41,7 +41,7 @@ export function Calendar({ data, can, mutate, onToast, onOpenActa }: {
   const tone = (t: ItemType) => ({ "--c": TYPES[t].color } as React.CSSProperties);
 
   return <div className="rx-calendar">
-    <div className="rx-head rx-head-row"><div><h1>Calendario</h1><p>Reuniones, eventos, obras y cumpleaños del club.</p></div>
+    <div className="rx-head rx-head-row"><div><h1>Calendario</h1></div>
       {edit && <button type="button" className="rx-btn rx-btn-sm" onClick={() => setForm({ id: null, type: "evento", title: "", date: selected, time: "", place: "", note: "" })}><Icon name="plus" />Agregar fecha</button>}</div>
 
     <div className="rx-seg rx-seg-scroll">{(["calendario", "reunion", "evento", "obra", "cumple"] as View[]).map((v) => <button type="button" key={v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v === "calendario" ? "Mes" : TYPES[v].plural}</button>)}</div>

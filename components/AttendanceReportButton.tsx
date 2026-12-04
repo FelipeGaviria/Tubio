@@ -25,8 +25,10 @@ export function AttendanceReportButton({ report, disabled = false }: { report: A
           });
         }
       } catch { /* El resumen también puede generarse sin el logo. */ }
-      const pdf = createAttendanceReport(report, logo);
-      pdf.save(`${report.club}-asistencia-${report.date}.pdf`);
+      if (report.club === "rotaract") {
+        const { createActaPdf } = await import("@/lib/rotaract/acta-pdf");
+        createActaPdf(report, logo).save(`rotaract-acta-${report.date}.pdf`);
+      } else createAttendanceReport(report, logo).save(`${report.club}-asistencia-${report.date}.pdf`);
     } catch { setError(true); }
     finally { setBusy(false); }
   }
