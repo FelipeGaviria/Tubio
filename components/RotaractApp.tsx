@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, useMemo } from "react";
 import { RotaractSplash } from "@/components/RotaractSplash";
 import { RotaryWheel } from "@/components/RotaryWheel";
 import { AuthGate } from "@/components/rotaract/AuthGate";
@@ -14,8 +14,9 @@ import { Roles } from "@/components/rotaract/Roles";
 import { SECTIONS, Shell, type Section } from "@/components/rotaract/Shell";
 import { Treasury } from "@/components/rotaract/Treasury";
 import { Fold, Snow } from "@/components/rotaract/ui";
+import { SendNudge } from "@/components/rotaract/Nudges";
 import { lastSaturday } from "@/lib/rotaract/dates";
-import { needsCargo } from "@/lib/rotaract/types";
+import { needsCargo, NUDGE } from "@/lib/rotaract/types";
 import { useClub } from "@/lib/rotaract/useClub";
 
 const INVOCATION = "Que en esta reunión se afiance la amistad y el compañerismo, quede impresa la huella del servicio en pro de la comunidad y se fortalezca la compresión entre nosotros para poder llevarla a todas las personas del mundo. Que contribuyamos a dignificar nuestro país, cultivando una personalidad ética y moralmente intachable, y ratifiquemos que nuestra juventud es símbolo de renovación dispuesta a aportar todo de sí en favor del progreso y el futuro de la patria, para que se cumplan nuestros anhelos de paz, justicia, solidaridad y respeto por los derechos humanos. Que así sea.";
@@ -32,18 +33,19 @@ const INTERACT = [
 const WA_GROUP = "https://chat.whatsapp.com/I7qiutssy6uJ1BmnJ912jQ";
 const LEGACY_HASH: Record<string, Section> = { fechas: "calendario", reuniones: "calendario", asistencias: "actas" };
 
-function Varios() {
+function Varios({ extra }: { extra?: React.ReactNode }) {
   return <div className="rx-varios">
     <div className="rx-head"><h1>Varios</h1></div>
     <div className="rx-pgrid">
+      {extra}
       <PCard tone="#1fa855" onClick={() => window.open(WA_GROUP, "_blank", "noopener,noreferrer")} label="Abrir el grupo de WhatsApp del club"
-        media={<span className="rx-bigicon"><Icon name="whatsapp" /></span>} title="Grupo de WhatsApp" meta="Chat del club" sub="Abrir el grupo" />
+        media={<span className="rx-bigicon"><Icon name="whatsapp" /></span>} title="WhatsApp" meta="Grupo del club" sub="Abrir el chat" />
       <PCard tone="var(--rx-c-obra)" onClick={() => window.open("https://canva.link/cht51ie2z8dqz2w", "_blank", "noopener,noreferrer")} label="Abrir diapositivas de bienvenida en Canva"
         media={<span className="rx-bigicon"><Icon name="apps" /></span>} title="Diapositivas" meta="Bienvenida" sub="Abrir en Canva" />
       <PCard tone="var(--rx-c-cumple)" onClick={() => window.open("https://www.instagram.com/rtc.nuevomedellin/", "_blank", "noopener,noreferrer")} label="Abrir el Instagram del club"
         media={<span className="rx-bigicon"><Icon name="share" /></span>} title="Instagram" meta="@rtc.nuevomedellin" sub="Redes del club" />
     </div>
-    <Fold icon="doc" title="Invocación de Rotaract" aside="Para abrir cada reunión" open><p className="rx-invocation">{INVOCATION}</p></Fold>
+    <Fold icon="doc" title="Invocación de Rotaract" aside="Para abrir cada reunión"><p className="rx-invocation">{INVOCATION}</p></Fold>
     <Fold icon="doc" title="Invocación de Interact" aside="Para reuniones con Interact"><p className="rx-invocation">{INTERACT.map((l, i) => <span key={i}>{l}<br /></span>)}</p></Fold>
   </div>;
 }
@@ -88,6 +90,20 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   }, []);
   // Día → noche → navidad → día.
   const jingle = useRef<HTMLAudioElement | null>(null);
+  // Detalles recibidos: los que llegaron después de la última vez que abriste la campanita cuentan como nuevos.
+  const [seen, setSeen] = useState("");
+  useEffect(() => { const t = window.setTimeout(() => { try { setSeen(localStorage.getItem("tubio-rotaract-seen") ?? ""); } catch { /* nada */ } }, 0); return () => window.clearTimeout(t); }, []);
+  const myId = auth.me?.memberId ?? auth.me?.id ?? "";
+  const inbox = useMemo(() => (data?.nudges ?? []).filter((n) => n.to === myId).sort((a, b) => b.at.localeCompare(a.at)), [data?.nudges, myId]);
+  const unseen = inbox.filter((n) => n.at > seen).length;
+  const markSeen = () => { const now = new Date().toISOString(); setSeen(now); try { localStorage.setItem("tubio-rotaract-seen", now); } catch { /* nada */ } };
+  const announced = useRef("");
+  useEffect(() => {
+    const last = inbox[0];
+    if (!last || !seen || last.at <= seen || announced.current === last.id) return;
+    announced.current = last.id;
+    club.showToast(`${NUDGE[last.kind].emoji} ${last.fromName} ${NUDGE[last.kind].got}`);
+  }, [inbox, seen, club]);
   const [music, setMusic] = useState<null | "on" | "muted">(null); // null = no está sonando
   const theme = () => {
     const v = mode === "day" ? "night" : mode === "night" ? "xmas" : "day";
@@ -111,13 +127,13 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   else if (!me || me.status !== "activo" || !me.name || !me.birthday || !me.linkChecked || needsCargo(me) || me.mustChangePassword) body = <AuthGate me={me} configured={auth.configured} action={club.authAction} onLogout={logout} />;
   else if (data) {
     const s = section === "roles" && !me.isAdmin ? "inicio" : section;
-    body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} mode={mode} onTheme={theme} music={music} onMute={() => { const a = jingle.current; if (!a) return; a.muted = !a.muted; setMusic(a.muted ? "muted" : "on"); }} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
+    body = <Shell section={s} onSelect={select} me={me} pending={auth.pending} sync={club.sync} inbox={inbox} unseen={unseen} onSeen={markSeen} mode={mode} onTheme={theme} music={music} onMute={() => { const a = jingle.current; if (!a) return; a.muted = !a.muted; setMusic(a.muted ? "muted" : "on"); }} onLogout={logout} onRefreshMe={() => void club.refreshMe()} onToast={club.showToast} action={club.authAction}>
       {s === "inicio" && <Home data={data} me={me} photos={photos} onGo={select} />}
       {s === "calendario" && <Calendar data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} onOpenActa={openActa} />}
       {s === "actas" && <Actas data={data} can={club.can} mutate={club.mutate} onToast={club.showToast} date={meetingDate} setDate={setMeetingDate} onOpenMember={openMember} />}
       {s === "tesoreria" && <Treasury data={data} canEdit={club.can("tesoreria")} onChange={(t, typing) => club.mutate("tesoreria", (d) => ({ ...d, treasury: t }), { typing })} onToast={club.showToast} />}
       {s === "socios" && <Members data={data} canEdit={club.can("socios")} canSeePrivate={club.can("socios") || club.can("tesoreria")} onChange={(members) => club.mutate("socios", (d) => ({ ...d, members }))} onToast={club.showToast} openId={memberOpen} setOpenId={setMemberOpen} />}
-      {s === "varios" && <Varios />}
+      {s === "varios" && <Varios extra={<SendNudge mode={mode} data={data} me={me} mutate={club.mutate} onToast={club.showToast} />} />}
       {s === "roles" && <Roles me={me} onChange={() => void club.refreshMe()} onToast={club.showToast} />}
     </Shell>;
   }

@@ -136,9 +136,10 @@ export function useClub() {
   useEffect(() => { saveRef.current = save; }, [save]);
 
   /** Aplica un cambio si la cuenta tiene permiso en ese módulo. Se guarda solo. */
-  const mutate = useCallback((module: Module, fn: (d: ClubData) => ClubData, { typing = false } = {}) => {
+  /** module = null: cualquier cuenta activa puede hacerlo (por ejemplo, mandar un abrazo). */
+  const mutate = useCallback((module: Module | null, fn: (d: ClubData) => ClubData, { typing = false } = {}) => {
     const s = st.current;
-    if (!s.data || !can(module)) { if (s.data) showToast("Tu cuenta no tiene permiso para editar aquí."); return false; }
+    if (!s.data || (module ? !can(module) : meRef.current?.status !== "activo")) { if (s.data) showToast("Tu cuenta no tiene permiso para editar aquí."); return false; }
     s.data = fn(s.data);
     persist(); publish();
     window.clearTimeout(timers.current.save);

@@ -2,27 +2,41 @@
 
 import { useEffect, useRef, useState } from "react";
 import { InteractiveRotaryWheel } from "@/components/InteractiveRotaryWheel";
-import { Icon } from "@/components/rotaract/Icon";
-import { itemsBetween, TYPES } from "@/components/rotaract/agenda";
+import { Icon, type IconName } from "@/components/rotaract/Icon";
+import { itemsBetween, type AgendaItem } from "@/components/rotaract/agenda";
 import { at, daysUntil, fmt, today } from "@/lib/rotaract/dates";
 import { ABSURDAS, CELEBRES, DICIEMBRE, FRASES, MUSICA, PAUL } from "@/lib/rotaract/frases";
 import { callName, type ClubData, type Me } from "@/lib/rotaract/types";
 
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; }
 /** Saludos del inicio: cambian cada tanto, al azar. {n} = el nombre o apodo. */
-const SALUDOS = ["{t}, {n}", "Qué más, {n}", "¿Quiubo, {n}?", "Hola, {n}", "{n} ha entrado al chat", "Ey, {n}, qué bueno verte", "Llegó quien era: {n}", "Salve, {n}", "Hola, humano llamado {n}", "{n}, la rueda te extrañaba"];
+const SALUDOS_HORA: Record<"dia" | "tarde" | "noche", string[]> = {
+  dia: ["Buenos días, {n}", "Feliz mañana, {n}", "¿Quiubo, {n}? Arrancó el día", "{n} ha entrado al chat (y madrugó)", "Ey, {n}, ¿ya hubo tinto?", "Llegó quien era: {n}, de mañanita", "Salve, {n}, que tengas buen día", "Hola, humano mañanero llamado {n}", "{n}, la rueda te extrañaba desde anoche", "Qué más, {n}, buen día"],
+  tarde: ["Buenas tardes, {n}", "Feliz tarde, {n}", "¿Quiubo, {n}? Ya pasó el almuerzo", "{n} ha entrado al chat (versión tarde)", "Ey, {n}, qué bueno verte esta tarde", "Llegó quien era: {n}", "Salve, {n}, buena tarde", "Hola, humano vespertino llamado {n}", "{n}, la rueda te extrañaba toda la mañana", "Qué más, {n}, ¿cómo va la tarde?"],
+  noche: ["Buenas noches, {n}", "Feliz noche, {n}", "¿Quiubo, {n}? ¿Trasnochando?", "{n} ha entrado al chat (a esta hora)", "Ey, {n}, qué bueno verte esta noche", "Llegó quien era: {n}, de noche", "Salve, {n}, buena noche", "Hola, humano nocturno llamado {n}", "{n}, la rueda tampoco duerme", "Qué más, {n}, ¿todavía despierto/a?"],
+};
+const period = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "dia" : h >= 12 && h < 19 ? "tarde" : "noche"; };
 function Greeting({ names }: { names: string[] }) {
   const [i, setI] = useState(0);
   const [k, setK] = useState(0); // a veces el apodo, a veces el nombre
   useEffect(() => {
     // Uno al azar cada vez que se entra a Inicio; no cambia mientras sigas aquí.
-    const t0 = window.setTimeout(() => { setI(Math.floor(Math.random() * SALUDOS.length)); setK(Math.floor(Math.random() * 2)); }, 0);
+    const t0 = window.setTimeout(() => { setI(Math.floor(Math.random() * 10)); setK(Math.floor(Math.random() * 2)); }, 0);
     return () => window.clearTimeout(t0);
   }, []);
   const name = names[k % Math.max(names.length, 1)];
   if (!name) return <h1>{greeting()}</h1>;
-  const [a, b] = SALUDOS[i].replace("{t}", greeting()).split("{n}");
+  const list = SALUDOS_HORA[period()];
+  const [a, b] = list[i % list.length].split("{n}");
   return <h1 key={i} className="rx-hi-swap">{a}<b>{name}</b>{b}</h1>;
+}
+/** Ícono y color de cada fecha según su naturaleza. */
+function kindOf(x: AgendaItem): { icon: IconName; color: string } {
+  if (/navidad|novena|pesebre|aguinaldo/i.test(x.title)) return { icon: "tree", color: "#1f7a45" };
+  if (x.type === "cumple") return { icon: "cake", color: "#d62839" };
+  if (x.type === "obra") return { icon: "dog", color: "#d69e00" };
+  if (x.type === "reunion") return { icon: "meeting", color: "#2f5bd3" };
+  return { icon: "sun", color: "#7c3aed" };
 }
 const when = (date: string) => { const n = daysUntil(date); return n === 0 ? "Hoy" : n === 1 ? "Mañana" : `En ${n} días`; };
 
@@ -31,7 +45,12 @@ const when = (date: string) => { const n = daysUntil(date); return n === 0 ? "Ho
  * Un solo transform animado (barato para el celular). Si hay menos fotos que puestos, se repiten.
  */
 const GOLDEN = 137.508;
-function Spiral({ photos, center }: { photos: string[]; center: React.RefObject<HTMLDivElement | null> }) {
+function Spiral({ photos: all, center }: { photos: string[]; center: React.RefObject<HTMLDivElement | null> }) {
+  const [photos, setPhotos] = useState(all);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPhotos((p) => { const a = [...p]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }), 0);
+    return () => window.clearTimeout(t);
+  }, []);
   const ref = useRef<HTMLDivElement>(null);
   // El centro de la espiral es el centro real de la rueda (en PC, en celular, con el menú plegado o no).
   useEffect(() => {
@@ -95,6 +114,8 @@ function Phrase() {
 
 export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photos: string[]; onGo: (s: "calendario") => void }) {
   const upcoming = itemsBetween(data, today(), 30);
+  // Varias cosas el mismo día van juntas en una sola fila.
+  const days = [...upcoming.reduce((m, x) => m.set(x.date, [...(m.get(x.date) ?? []), x]), new Map<string, AgendaItem[]>())].slice(0, 3);
   const name = callName(me);
   const wheel = useRef<HTMLDivElement>(null);
 
@@ -110,8 +131,12 @@ export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photo
 
     <section className="rx-card rx-next" aria-label="Próximas fechas">
       <header><h3>Próximas fechas</h3><button type="button" className="rx-link-btn" onClick={() => onGo("calendario")}>Calendario<Icon name="right" /></button></header>
-      {upcoming.length ? upcoming.slice(0, 3).map((x) => <button type="button" key={x.key} className="rx-next-row" style={{ "--c": TYPES[x.type].color } as React.CSSProperties} onClick={() => onGo("calendario")}>
-        <span className="rx-next-date">{at(x.date).getDate()} {fmt(x.date, { month: "short" }).replace(".", "")}</span><span className="rx-grow">{x.title}</span>{daysUntil(x.date) < 2 && <small>{when(x.date)}</small>}
+      {days.length ? days.map(([date, items]) => <button type="button" key={date} className="rx-next-day-row" onClick={() => onGo("calendario")}>
+        <span className="rx-next-date"><b>{at(date).getDate()}</b><small>{fmt(date, { month: "short" }).replace(".", "")}</small></span>
+        <span className="rx-next-items">{items.map((x) => { const k = kindOf(x); return <span key={x.key} className="rx-next-item" style={{ "--c": k.color } as React.CSSProperties}>
+          <i className="rx-next-ic"><Icon name={k.icon} /></i><span className="rx-grow">{x.title}</span>
+        </span>; })}</span>
+        {daysUntil(date) < 2 && <small className="rx-next-when">{when(date)}</small>}
       </button>) : <p className="rx-muted">Nada en el próximo mes.</p>}
     </section>
   </div>;

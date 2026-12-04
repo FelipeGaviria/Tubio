@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/rotaract/Icon";
+import { NudgeList } from "@/components/rotaract/Nudges";
 import { initials, pretty } from "@/lib/rotaract/dates";
 import { Modal } from "@/components/rotaract/ui";
-import { CARGO_PERMS, CARGOS_ELEGIBLES, DEV, MODULES, SIN_CARGO, type Me, type Perms } from "@/lib/rotaract/types";
+import { CARGO_PERMS, CARGOS_ELEGIBLES, DEV, MODULES, SIN_CARGO, type Me, type Perms, type Nudge } from "@/lib/rotaract/types";
 
 type Ficha = { id: string; name: string; owner: string | null };
 type User = Me & { createdAt?: string; memberName?: string | null };
@@ -38,22 +39,27 @@ function Requests({ list, act, onToast }: { list: User[]; act: (b: Record<string
   </div>)}</>;
 }
 
-/** Campanita del admin: cuántas solicitudes de ingreso esperan y aprobarlas ahí mismo. */
-export function Bell({ count, onChange, onToast }: { count: number; onChange: () => void; onToast: (m: string) => void }) {
+/** Campanita: los detalles que te mandan (abrazos, amenazas…) y, si eres admin, las solicitudes de ingreso. */
+export function Bell({ admin, count, inbox, unseen, onSeen, onChange, onToast }: { admin: boolean; count: number; inbox: Nudge[]; unseen: number; onSeen: () => void; onChange: () => void; onToast: (m: string) => void }) {
   const [open, setOpen] = useState(false);
   const { users, load, act } = useUsers(onChange, onToast);
-  useEffect(() => { if (!open) return; const t = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(t); }, [open, load, count]);
+  useEffect(() => { if (!open || !admin) return; const t = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(t); }, [open, admin, load, count]);
   const pending = (users ?? []).filter((u) => u.status === "pendiente");
+  const badge = (admin ? count : 0) + unseen;
   return <div className="rx-bell-wrap">
-    <button type="button" className="rx-tool" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Solicitudes de ingreso: ${count}`} title="Solicitudes de ingreso">
-      <Icon name="bell" />{count > 0 && <i className="rx-badge-count">{count}</i>}
+    <button type="button" className="rx-tool" onClick={() => { if (!open) onSeen(); setOpen(!open); }} aria-expanded={open} aria-label={`Notificaciones: ${badge}`} title="Notificaciones">
+      <Icon name="bell" />{badge > 0 && <i className="rx-badge-count">{badge}</i>}
     </button>
     {open && <>
       <div className="rx-pop-bg" onClick={() => setOpen(false)} />
-      <div className="rx-pop" role="dialog" aria-label="Solicitudes de ingreso">
-        <h4>Solicitudes de ingreso</h4>
-        <p>{users === null ? "Cargando…" : pending.length ? "Personas que crearon su cuenta y esperan tu aprobación." : "No hay solicitudes pendientes."}</p>
-        <Requests list={pending} act={act} onToast={onToast} />
+      <div className="rx-pop" role="dialog" aria-label="Notificaciones">
+        <h4>Para ti</h4>
+        <NudgeList list={inbox} />
+        {admin && <>
+          <h4 className="rx-pop-sep">Solicitudes de ingreso</h4>
+          <p>{users === null ? "Cargando…" : pending.length ? "Personas que crearon su cuenta y esperan tu aprobación." : "No hay solicitudes pendientes."}</p>
+          <Requests list={pending} act={act} onToast={onToast} />
+        </>}
       </div>
     </>}
   </div>;

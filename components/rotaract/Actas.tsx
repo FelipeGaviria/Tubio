@@ -31,7 +31,7 @@ export function Actas({ data, can, mutate, onToast, date, setDate, onOpenMember 
 
   const meeting: Meeting = data.sessions.find((s) => s.date === date) ?? { date, held: true, marks: {} };
   const future = date > today();
-  const linked = itemsOn(data, date).filter((x) => x.type !== "cumple");
+  const linked = itemsOn(data, date).filter((x) => x.type === "reunion");
   const sessions = useMemo(() => [...data.sessions].sort((a, b) => a.date.localeCompare(b.date)), [data.sessions]);
   const freq = (id: string) => sessions.reduce((n, s) => n + (s.held && s.marks[id] === "present" ? 1 : 0), 0);
   const people = data.members.filter((m) => m.joined <= date && (!m.retired || m.retired > date)).sort((a, b) =>
@@ -41,12 +41,12 @@ export function Actas({ data, can, mutate, onToast, date, setDate, onOpenMember 
   const count = (k: Mark) => people.filter((m) => (meeting.marks[m.id] ?? "excused") === k).length;
   const summary = `Asistencia incluida: ${count("present")} asistieron, ${count("excused")} con excusa o no aplica, ${count("absent")} no asistieron`;
 
-  // Fechas para saltar: las sesiones guardadas y lo del calendario (reuniones, eventos, obras) hasta la próxima semana.
+  // Fechas para saltar: las sesiones guardadas y las reuniones del calendario hasta la próxima semana.
   const jumps = useMemo(() => {
     const until = shift(today(), 7);
     const m = new Map<string, string>();
     for (const s of data.sessions) if (s.date <= until) m.set(s.date, s.minutes?.title || (s.held ? "Reunión" : "Sin reunión"));
-    for (const e of data.events) if (e.date <= until && e.date >= shift(today(), -120)) m.set(e.date, e.title);
+    for (const e of data.events) if (e.type === "reunion" && e.date <= until && e.date >= shift(today(), -120)) m.set(e.date, e.title);
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
   }, [data.sessions, data.events]);
   const done = sessions.filter((s) => s.minutes && (s.minutes.agenda?.length || s.minutes.notes)).reverse();

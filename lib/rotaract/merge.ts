@@ -28,6 +28,7 @@ export function merge3(base: ClubData, mine: ClubData, theirs: ClubData): ClubDa
     members: mergeList(base.members, mine.members, theirs.members, "id"),
     events: mergeList(base.events, mine.events, theirs.events, "id"),
     sessions: mergeList(base.sessions, mine.sessions, theirs.sessions, "date"),
+    nudges: mergeList(base.nudges ?? [], mine.nudges ?? [], theirs.nudges ?? [], "id"),
     treasury: {
       plans: mergeObj(bt.plans, mt.plans, tt.plans),
       payments: mergeList(bt.payments, mt.payments, tt.payments, "id"),

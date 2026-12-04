@@ -37,6 +37,9 @@ async function rotaractPost(request: Request) {
   const incoming = normalizeData(parsed.data);
   const denied = [...touchedModules(current.data, incoming)].filter((m: Module) => !can(s, m));
   if (denied.length) return Response.json({ error: "Sin permiso", modules: denied }, { status: 403 });
+  // Detalles entre socios: cada quien solo puede mandar a su nombre.
+  const old = new Set(current.data.nudges.map((n) => n.id));
+  if (incoming.nudges.some((n) => !old.has(n.id) && n.from !== (s.me.memberId ?? s.me.id))) return Response.json({ error: "Sin permiso" }, { status: 403 });
   const r = await callSync(request, { method: "POST", body: JSON.stringify({ action: "save", data: incoming, baseUpdatedAt: parsed.baseUpdatedAt ?? "", editorId: /^[a-zA-Z0-9-]{16,80}$/.test(String(parsed.editorId)) ? parsed.editorId : s.me.id }) });
   return new Response(await r.text(), { status: r.status, headers: noStore });
 }

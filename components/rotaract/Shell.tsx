@@ -10,7 +10,7 @@ import { Bell } from "@/components/rotaract/Roles";
 import { ShareButton } from "@/components/rotaract/Share";
 import { useBlob, useEscape } from "@/components/rotaract/ui";
 import { initials } from "@/lib/rotaract/dates";
-import { DEV, SIN_CARGO, type Me } from "@/lib/rotaract/types";
+import { DEV, SIN_CARGO, type Me, type Nudge } from "@/lib/rotaract/types";
 import type { SyncState } from "@/lib/rotaract/useClub";
 
 export type Section = "inicio" | "calendario" | "actas" | "tesoreria" | "socios" | "varios" | "roles";
@@ -32,7 +32,7 @@ const SYNC_LABEL: Record<SyncState, string> = { connecting: "Conectando…", sav
 
 type Props = {
   section: Section; onSelect: (s: Section) => void; me: Me; pending: number; sync: SyncState;
-  mode: "day" | "night" | "xmas"; onTheme: () => void; music: null | "on" | "muted"; onMute: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
+  mode: "day" | "night" | "xmas"; onTheme: () => void; music: null | "on" | "muted"; onMute: () => void; inbox: Nudge[]; unseen: number; onSeen: () => void; onLogout: () => void; onRefreshMe: () => void; onToast: (m: string) => void;
   action: (b: Record<string, unknown>) => Promise<{ error?: string }>; children: React.ReactNode;
 };
 
@@ -113,7 +113,7 @@ export function Shell(p: Props) {
     <span className="rx-only-desk"><FooterInstallButton appName="Rotaract Nuevo Medellín" className="rx-tool" /></span>
     <button type="button" className="rx-tool" onClick={p.onTheme} aria-label={`Activar ${NEXT_MODE[p.mode].label.toLowerCase()}`} title={NEXT_MODE[p.mode].label}><Icon name={NEXT_MODE[p.mode].icon} /></button>
     {p.music && <button type="button" className="rx-tool rx-mute" onClick={p.onMute} aria-label={p.music === "muted" ? "Activar sonido" : "Silenciar"} title={p.music === "muted" ? "Activar sonido" : "Silenciar"}><Icon name={p.music === "muted" ? "volx" : "vol"} /></button>}
-    {p.me.isAdmin && <Bell count={p.pending} onChange={p.onRefreshMe} onToast={p.onToast} />}
+    <Bell admin={p.me.isAdmin && p.me.status === "activo"} count={p.pending} inbox={p.inbox} unseen={p.unseen} onSeen={p.onSeen} onChange={p.onRefreshMe} onToast={p.onToast} />
   </div>;
 
   const navBtn = (s: Item) => <button type="button" key={s.id} className={p.section === s.id ? "on" : ""} aria-current={p.section === s.id ? "page" : undefined} onClick={() => go(s.id)} title={collapsed ? s.label : undefined}>
@@ -130,7 +130,7 @@ export function Shell(p: Props) {
       </button>
       <nav>{visible.filter((s) => !s.more).map(navBtn)}<p className="rx-side-t">Más</p>{visible.filter((s) => s.more).map(navBtn)}</nav>
       <div className="rx-side-foot">
-        <button type="button" className="rx-ghost" onClick={collapse} aria-expanded={!collapsed}><Icon name="collapse" className={collapsed ? "flip" : ""} /><span className="rx-tx">Plegar menú</span></button>
+        <button type="button" className="rx-ghost rx-fold-nav" onClick={collapse} aria-expanded={!collapsed} aria-label={collapsed ? "Abrir menú" : "Plegar menú"} title={collapsed ? "Abrir menú" : "Plegar menú"}><Icon name="collapse" className={collapsed ? "flip" : ""} /></button>
         <div className="rx-chip-wrap">
           <button type="button" className="rx-chip" onClick={() => setMenu(!menu)} aria-expanded={menu}>{meBlock}</button>
           {menu && <><div className="rx-pop-bg" onClick={() => setMenu(false)} /><div className="rx-pop rx-pop-up">

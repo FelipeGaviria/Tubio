@@ -21,7 +21,15 @@ export type TreasurySettings = { opening?: { amount: number; date: string }; goa
 export type Product = { id: string; name: string; price: number; stock: number; archived?: boolean };
 export type Sale = { id: string; productId: string; qty: number; amount: number; date: string };
 export type TreasuryData = { plans: Record<string, TreasuryPlan>; payments: TreasuryPayment[]; movements: Movement[]; settings: TreasurySettings; products: Product[]; sales: Sale[] };
-export type ClubData = { members: Member[]; sessions: Meeting[]; events: ClubEvent[]; treasury: TreasuryData };
+/** Detalle entre socios (abrazo, amenaza por convivencia, aires navideños): le llega a la otra persona en sus notificaciones. */
+export type NudgeKind = "abrazo" | "amenaza" | "navidad";
+export type Nudge = { id: string; kind: NudgeKind; from: string; fromName: string; to: string; at: string };
+export const NUDGE: Record<NudgeKind, { action: string; got: string; emoji: string }> = {
+  abrazo: { action: "Enviar un abrazo", got: "te mandó un abrazo", emoji: "🤗" },
+  amenaza: { action: "Amenazar por convivencia", got: "te amenazó por convivencia", emoji: "😤" },
+  navidad: { action: "Enviar aires navideños", got: "te mandó aires navideños", emoji: "🎄" },
+};
+export type ClubData = { members: Member[]; sessions: Meeting[]; events: ClubEvent[]; treasury: TreasuryData; nudges: Nudge[] };
 
 export type Module = "reuniones" | "actas" | "tesoreria" | "socios";
 export const MODULES: { id: Module; label: string }[] = [
@@ -82,9 +90,10 @@ export function normalizeData(v: unknown): ClubData {
     sessions: arr<Meeting>(d.sessions).filter((s) => s && typeof s.date === "string").map((s) => ({ ...s, marks: obj(s.marks) ? s.marks : {} })),
     events: arr<ClubEvent>(d.events).filter((e) => e && typeof e.id === "string").map((e) => ({ ...e, time: e.time ?? "", place: e.place ?? "", note: e.note ?? "" })),
     treasury: normalizeTreasury(d.treasury),
+    nudges: arr<Nudge>(d.nudges).filter((n) => n && typeof n.id === "string" && typeof n.to === "string" && typeof n.at === "string" && n.kind in NUDGE),
   };
 }
-export const emptyData = (): ClubData => ({ members: [], sessions: [], events: [], treasury: emptyTreasury() });
+export const emptyData = (): ClubData => ({ members: [], sessions: [], events: [], treasury: emptyTreasury(), nudges: [] });
 
 /** Comparación estable: ignora el orden de claves y los indefinidos. */
 export function canon(v: unknown): string {
