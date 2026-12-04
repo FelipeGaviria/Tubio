@@ -254,8 +254,24 @@ export function mergeMember(d: ClubData, from: string, to: string): ClubData {
  * La ficha anterior se fusiona solo si era un duplicado de esta cuenta: tiene su correo y se creó
  * cuando la cuenta ya existía. Si no, solo se le quita el correo. Devuelve false si el club no respondió.
  */
-export async function relink(request: Request, row: Row, to: string) {
+/**
+ * Copias de la misma persona: fichas sin dueño (ninguna otra cuenta las tiene) con su correo, su nombre completo
+ * o su apodo exactos. Se funden en su ficha (asistencia, pagos y plan pasan a la buena) y desaparecen.
+ */
+export function absorbTwins(d: ClubData, keep: string, p: LinkInput, profiles: Row[], userId: string, skip?: string): ClubData {
+  const others = profiles.filter((r) => r.user_id !== userId);
+  const ownedIds = new Set(others.map((r) => r.member_id).filter(Boolean));
+  const ownedEmails = new Set(others.map((r) => r.email.toLowerCase()));
+  const names = new Set([plain(fullName(p)), plain(p.nickname)].filter((x) => x.length >= 3));
+  const twins = d.members.filter((m) => m.id !== keep && m.id !== skip && !ownedIds.has(m.id) && !(m.email && ownedEmails.has(m.email.toLowerCase()))
+    && ((m.email && m.email.toLowerCase() === p.email) || names.has(plain(m.name)) || (m.nickname && names.has(plain(m.nickname)))));
+  return twins.reduce((acc, m) => mergeMember(acc, m.id, keep), d);
+}
+
+/** absorb = false cuando corrige un admin: el nombre de la cuenta puede ser justo el equivocado. */
+export async function relink(request: Request, row: Row, to: string, absorb = true) {
   const since = (row.created_at ?? "").slice(0, 10);
+  const profiles = absorb ? await listProfiles() : null;
   let found = false;
   const ok = await editClub(request, (d) => {
     if (!d.members.some((m) => m.id === to)) return d;
@@ -268,16 +284,23 @@ export async function relink(request: Request, row: Row, to: string) {
       data = mine && since && old.joined >= since ? mergeMember(data, old.id, to)
         : { ...data, members: data.members.map((m) => m.id === old.id && mine ? { ...m, email: undefined } : m) };
     }
-    return linkMember(data, { ...row, cargo: row.cargo === DEV ? null : row.cargo }, to, true).data;
+    const me = { ...row, cargo: row.cargo === DEV ? null : row.cargo };
+    const linked = linkMember(data, me, to, true).data;
+    return profiles ? absorbTwins(linked, to, me, profiles, row.user_id, old?.id) : linked;
   });
   return ok && found;
 }
 /** Enlaza un perfil con su ficha y devuelve el id de la ficha (o null si el club no respondió). */
-export async function linkProfile(request: Request, p: LinkInput & { member_id: string | null }, edit = false) {
+export async function linkProfile(request: Request, p: LinkInput & { member_id: string | null }, edit = false, absorb = edit) {
   if (p.cargo === DEV && !p.member_id) return null; // el desarrollador solo tiene ficha si él mismo la eligió
   let linked = p.member_id ?? crypto.randomUUID();
   const q = p.cargo === DEV ? { ...p, cargo: null } : p;
-  const ok = await editClub(request, (d) => { const r = linkMember(d, q, linked, edit); linked = r.id; return r.data; });
+  // Al editar (o cambiar cargo) también se limpian copias de la misma persona.
+  const profiles = absorb && "user_id" in p ? await listProfiles() : null;
+  const ok = await editClub(request, (d) => {
+    const r = linkMember(d, q, linked, edit); linked = r.id;
+    return profiles ? absorbTwins(r.data, r.id, q, profiles, String((p as { user_id?: string }).user_id)) : r.data;
+  });
   return ok ? linked : null;
 }
 

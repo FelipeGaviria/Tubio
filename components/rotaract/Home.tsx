@@ -5,7 +5,7 @@ import { InteractiveRotaryWheel } from "@/components/InteractiveRotaryWheel";
 import { Icon } from "@/components/rotaract/Icon";
 import { itemsBetween, TYPES } from "@/components/rotaract/agenda";
 import { at, daysUntil, fmt, today } from "@/lib/rotaract/dates";
-import { FRASES } from "@/lib/rotaract/frases";
+import { ABSURDAS, CELEBRES, DICIEMBRE, FRASES, MUSICA, PAUL } from "@/lib/rotaract/frases";
 import { callName, type ClubData, type Me } from "@/lib/rotaract/types";
 
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; }
@@ -15,10 +15,9 @@ function Greeting({ names }: { names: string[] }) {
   const [i, setI] = useState(0);
   const [k, setK] = useState(0); // a veces el apodo, a veces el nombre
   useEffect(() => {
-    const roll = () => setK(Math.floor(Math.random() * 2));
-    const t0 = window.setTimeout(() => { setI(Math.floor(Math.random() * SALUDOS.length)); roll(); }, 0);
-    const t = window.setInterval(() => { setI((x) => (x + 1 + Math.floor(Math.random() * (SALUDOS.length - 1))) % SALUDOS.length); roll(); }, 30000);
-    return () => { window.clearTimeout(t0); window.clearInterval(t); };
+    // Uno al azar cada vez que se entra a Inicio; no cambia mientras sigas aquí.
+    const t0 = window.setTimeout(() => { setI(Math.floor(Math.random() * SALUDOS.length)); setK(Math.floor(Math.random() * 2)); }, 0);
+    return () => window.clearTimeout(t0);
   }, []);
   const name = names[k % Math.max(names.length, 1)];
   if (!name) return <h1>{greeting()}</h1>;
@@ -51,7 +50,7 @@ function Spiral({ photos, center }: { photos: string[]; center: React.RefObject<
     return () => { window.clearTimeout(t); ro.disconnect(); window.removeEventListener("resize", place); };
   }, [center]);
   if (!photos.length) return null;
-  const n = Math.min(Math.max(photos.length, 30), 44);
+  const n = Math.min(Math.max(photos.length, 30), 48);
   return <div className="rx-spiral" ref={ref} aria-hidden="true"><div className="rx-spiral-disk">
     {Array.from({ length: n }, (_, i) => {
       const a = (i * GOLDEN) * Math.PI / 180, r = 7.4 * Math.sqrt(i + 1.6); // en vmax
@@ -67,15 +66,24 @@ function Spiral({ photos, center }: { photos: string[]; center: React.RefObject<
 /** Nunca una palabra sola en la última línea: las dos últimas van pegadas con espacio duro. */
 const noWidow = (t: string) => t.replace(/ (\S+)$/, "\u00a0$1");
 
-/** Frase que cambia cada cierto tiempo, con un fundido suave. */
+/** Frase que cambia cada cierto tiempo, con un fundido suave. En diciembre (o en modo navideño) suman las decembrinas. */
 function Phrase() {
   const [i, setI] = useState<number | null>(null);
+  const [pool, setPool] = useState<string[]>(FRASES);
   useEffect(() => {
-    const t0 = window.setTimeout(() => setI(Math.floor(Math.random() * FRASES.length)), 0);
-    const t = window.setInterval(() => setI((x) => ((x ?? 0) + 1 + Math.floor(Math.random() * 3)) % FRASES.length), 18000);
-    return () => { window.clearTimeout(t0); window.clearInterval(t); };
+    const t = window.setTimeout(() => {
+      const xmas = new Date().getMonth() === 11 || document.querySelector(".rx")?.getAttribute("data-theme") === "xmas";
+      setPool([...FRASES, ...MUSICA, ...PAUL, ...PAUL, ...CELEBRES, ...ABSURDAS, ...(xmas ? DICIEMBRE : [])]); // Paul va doble: sale más seguido
+    }, 0);
+    return () => window.clearTimeout(t);
   }, []);
-  return <p className="rx-phrase" aria-live="off">{i !== null && <span key={i}>{noWidow(FRASES[i])}</span>}</p>;
+  const n = pool.length;
+  useEffect(() => {
+    const t0 = window.setTimeout(() => setI(Math.floor(Math.random() * n)), 0);
+    const t = window.setInterval(() => setI((x) => ((x ?? 0) + 1 + Math.floor(Math.random() * 3)) % n), 18000);
+    return () => { window.clearTimeout(t0); window.clearInterval(t); };
+  }, [n]);
+  return <p className="rx-phrase" aria-live="off">{i !== null && <span key={i}>{noWidow(pool[i % n])}</span>}</p>;
 }
 
 export function Home({ data, me, photos, onGo }: { data: ClubData; me: Me; photos: string[]; onGo: (s: "calendario") => void }) {

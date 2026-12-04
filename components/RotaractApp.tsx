@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { RotaractSplash } from "@/components/RotaractSplash";
 import { RotaryWheel } from "@/components/RotaryWheel";
 import { AuthGate } from "@/components/rotaract/AuthGate";
@@ -13,7 +13,7 @@ import { PCard } from "@/components/rotaract/PCard";
 import { Roles } from "@/components/rotaract/Roles";
 import { SECTIONS, Shell, type Section } from "@/components/rotaract/Shell";
 import { Treasury } from "@/components/rotaract/Treasury";
-import { Fold } from "@/components/rotaract/ui";
+import { Fold, Snow } from "@/components/rotaract/ui";
 import { lastSaturday } from "@/lib/rotaract/dates";
 import { needsCargo } from "@/lib/rotaract/types";
 import { useClub } from "@/lib/rotaract/useClub";
@@ -73,7 +73,17 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
     window.scrollTo({ top: 0 });
   }, []);
   // Día → noche → navidad → día.
-  const theme = () => { const v = mode === "day" ? "night" : mode === "night" ? "xmas" : "day"; setMode(v); try { localStorage.setItem("tubio-rotaract-theme", v); } catch { /* nada */ } };
+  const jingle = useRef<HTMLAudioElement | null>(null);
+  const theme = () => {
+    const v = mode === "day" ? "night" : mode === "night" ? "xmas" : "day";
+    setMode(v);
+    try { localStorage.setItem("tubio-rotaract-theme", v); } catch { /* nada */ }
+    // Al pasar a navidad suena la musiquita una vez (38 s); al salir del modo se calla.
+    if (v === "xmas") {
+      const a = jingle.current ?? (jingle.current = new Audio("/audio/rotaract/navidad.m4a"));
+      a.currentTime = 0; a.volume = 0.7; void a.play().catch(() => { /* el navegador no dejó sonar */ });
+    } else jingle.current?.pause();
+  };
   const logout = () => { void club.authAction({ action: "logout" }); };
   const openMember = (id: string) => { setMemberOpen(id); setSection("socios"); history.replaceState(null, "", "#socios"); };
   const openActa = (date: string) => { setMeetingDate(date); select("actas"); };
@@ -97,6 +107,7 @@ export function RotaractApp({ photos = [] }: { photos?: string[] }) {
   }
 
   return <div className="rx" data-club="rotaract" data-theme={mode}>
+    {mode === "xmas" && <Snow />}
     {body}
     {intro && <div className="rx-intro"><RotaractSplash /></div>}
     {club.toast && <div className="rx-toast" role="status">{club.toast}</div>}

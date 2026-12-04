@@ -86,3 +86,14 @@ export function useBlob() {
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("animationend", end); };
   }, []);
 }
+
+/** Nieve del modo navideño: copos que empiezan a caer al activarlo. Solo transform y opacidad (liviano). */
+export function Snow() {
+  const flakes = Array.from({ length: 34 }, (_, i) => {
+    const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1; // pseudoazar fijo
+    return { left: r(1) * 100, size: 4 + r(2) * 7, dur: 9 + r(3) * 10, delay: r(4) * 9, dx: (r(5) - .5) * 80, star: i % 6 === 0 };
+  });
+  return <div className="rx-snow" aria-hidden="true">
+    {flakes.map((f, i) => <i key={i} className={f.star ? "star" : ""} style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, "--dx": `${f.dx}px` } as React.CSSProperties}>{f.star ? "❄" : null}</i>)}
+  </div>;
+}

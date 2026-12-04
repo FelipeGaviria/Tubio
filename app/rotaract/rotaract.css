@@ -938,3 +938,45 @@ html:has(.rx-app), body:has(.rx-app) { overscroll-behavior: none; }
 .rx-profile-list dt { color: var(--rx-muted); font-size: .84rem; }
 .rx-profile-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: .9rem; text-align: right; }
 .rx-profile-list dd.rx-faint { color: var(--rx-faint); font-weight: 400; }
+
+/* ---------- Navidad v2: nieve que cae y botones en rojo, verde y dorado ---------- */
+.rx[data-theme="xmas"] .rx-app::after { display: none; }
+.rx-snow { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.rx-snow i { position: absolute; top: -24px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,.9), 0 1px 3px rgba(120,80,40,.35); opacity: 0; animation: rx-flake linear infinite both; font-style: normal; }
+.rx-snow i.star { width: auto !important; height: auto !important; background: none; box-shadow: none; color: #fff; font-size: 15px; text-shadow: 0 0 6px rgba(255,255,255,.9), 0 1px 3px rgba(120,80,40,.45); }
+@keyframes rx-flake { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); } 8% { opacity: .95; } 90% { opacity: .9; } 100% { opacity: 0; transform: translate3d(var(--dx), 108vh, 0) rotate(220deg); } }
+@media (prefers-reduced-motion: reduce) { .rx-snow { display: none; } }
+@media print { .rx-snow { display: none; } }
+
+.rx[data-theme="xmas"] { --x-red: #c8102e; --x-green: #1f7a45; --x-gold: #c99a1d; }
+/* Barra de abajo: cada botón con su color navideño */
+.rx[data-theme="xmas"] .rx-bottom > button:nth-child(1) { --x: var(--x-green); }
+.rx[data-theme="xmas"] .rx-bottom > button:nth-child(2) { --x: var(--x-gold); }
+.rx[data-theme="xmas"] .rx-bottom > button:nth-child(4) { --x: var(--x-red); }
+.rx[data-theme="xmas"] .rx-bottom > button:nth-child(5) { --x: var(--x-green); }
+.rx[data-theme="xmas"] .rx-bottom > button:not(.rx-wheel-btn) { color: var(--x); }
+.rx[data-theme="xmas"] .rx-bottom > button.on:not(.rx-wheel-btn) { background: color-mix(in srgb, var(--x) 14%, var(--rx-surface)); color: var(--x); }
+/* Botones de arriba: rojo, verde y dorado */
+.rx[data-theme="xmas"] .rx-tools .rx-tool { border-color: transparent; }
+.rx[data-theme="xmas"] .rx-tools .rx-tool[aria-label="Compartir enlace"] { background: color-mix(in srgb, var(--x-red) 13%, var(--rx-surface)); color: var(--x-red); }
+.rx[data-theme="xmas"] .rx-tools .rx-tool[aria-label^="Activar"] { background: color-mix(in srgb, var(--x-green) 14%, var(--rx-surface)); color: var(--x-green); }
+.rx[data-theme="xmas"] .rx-tools .rx-tool[aria-label^="Solicitudes"], .rx[data-theme="xmas"] .rx-tools .rx-only-desk .rx-tool { background: color-mix(in srgb, var(--x-gold) 16%, var(--rx-surface)); color: #9a7410; }
+/* Menú lateral (PC y «Más»): íconos alternando los tres colores */
+.rx[data-theme="xmas"] .rx-side nav button:nth-of-type(3n+1) .rx-ib, .rx[data-theme="xmas"] .rx-drawer nav button:nth-of-type(3n+1) .rx-ib { background: color-mix(in srgb, var(--x-red) 13%, var(--rx-surface)); color: var(--x-red); }
+.rx[data-theme="xmas"] .rx-side nav button:nth-of-type(3n+2) .rx-ib, .rx[data-theme="xmas"] .rx-drawer nav button:nth-of-type(3n+2) .rx-ib { background: color-mix(in srgb, var(--x-green) 14%, var(--rx-surface)); color: var(--x-green); }
+.rx[data-theme="xmas"] .rx-side nav button:nth-of-type(3n) .rx-ib, .rx[data-theme="xmas"] .rx-drawer nav button:nth-of-type(3n) .rx-ib { background: color-mix(in srgb, var(--x-gold) 16%, var(--rx-surface)); color: #9a7410; }
+.rx[data-theme="xmas"] .rx-side nav button.on .rx-ib, .rx[data-theme="xmas"] .rx-drawer nav button.on .rx-ib { background: var(--rx-accent); color: #fff; }
+/* Botones principales en rojo con filo dorado; los secundarios en verde */
+.rx[data-theme="xmas"] .rx-btn:not(.rx-btn-alt):not(.rx-btn-bad) { background: linear-gradient(145deg, #d4142f, #a50d26); color: #fff; box-shadow: 0 0 0 1.5px var(--x-gold) inset, 0 8px 18px -10px rgba(165,13,38,.7); }
+.rx[data-theme="xmas"] .rx-btn-alt { background: color-mix(in srgb, var(--x-green) 12%, var(--rx-surface)); color: var(--x-green); }
+.rx[data-theme="xmas"] .rx-av { background: color-mix(in srgb, var(--x-green) 15%, var(--rx-surface)); color: var(--x-green); }
+.rx[data-theme="xmas"] .rx-profile-av { background: linear-gradient(145deg, #d4142f, #a50d26); box-shadow: 0 0 0 2px var(--x-gold); }
+.rx[data-theme="xmas"] .rx-next-row:nth-of-type(3n+1) .rx-next-date { color: var(--x-red); }
+.rx[data-theme="xmas"] .rx-next-row:nth-of-type(3n+2) .rx-next-date { color: var(--x-green); }
+.rx[data-theme="xmas"] .rx-next-row:nth-of-type(3n) .rx-next-date { color: #9a7410; }
+/* Espiral con fotos reales: más suave para que el saludo y la frase se lean bien */
+.rx-spiral { opacity: .38; }
+.rx-spiral-disk img { filter: saturate(.85); }
+.rx[data-theme="night"] .rx-spiral { opacity: .2; }
+.rx[data-theme="xmas"] .rx-spiral { opacity: .32; }
+.rx-home .rx-phrase { text-shadow: 0 0 12px var(--rx-bg), 0 0 4px var(--rx-bg); }

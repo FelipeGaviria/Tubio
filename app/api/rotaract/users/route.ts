@@ -82,7 +82,7 @@ export async function POST(request: Request) {
         try { row = await updateProfile(target.user_id, { cargo, cargo_period: cargoPeriod() }); }
         catch (e) { if (isTaken(e)) return err(`${cargo} ya lo tiene otra persona este año`); throw e; }
         if (row && row.status === "activo") {
-          const memberId = await linkProfile(request, row, true);
+          const memberId = await linkProfile(request, row, true, false);
           if (memberId && memberId !== row.member_id) row = await updateProfile(target.user_id, { member_id: memberId }) ?? row;
         }
         return ok({ user: row && toMe(row) });
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         const to = typeof body.memberId === "string" ? body.memberId : "";
         if (!to) return err("Elige una ficha");
         if (all.some((r) => r.user_id !== target.user_id && r.member_id === to)) return err("Esa ficha ya es de otra cuenta");
-        if (target.status === "activo" && !await relink(request, target, to)) return err("No se encontró esa ficha", 404);
+        if (target.status === "activo" && !await relink(request, target, to, false)) return err("No se encontró esa ficha", 404);
         const row = await updateProfile(target.user_id, { member_id: to, link_checked: true });
         return ok({ user: row && toMe(row) });
       }
